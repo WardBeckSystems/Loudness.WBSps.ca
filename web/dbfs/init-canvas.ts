@@ -67,7 +67,7 @@ export function initCanvas(v: DbfsView): void {
     bindHudDrag(v, container);
     ntpReceiptCard.init(wrapper);
     watermarkCard.init(wrapper);
-    watermarkFeed.start();
+    watermarkFeed.start(wrapper);
   }
 
   v.handleResize();
