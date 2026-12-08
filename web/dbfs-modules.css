@@ -1,0 +1,32 @@
+/*! Copyright (c) 2016 Tony Kuzub. All rights reserved. Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). Distribution and reuse, in part or in any form, is strictly frowned upon; usage and permissions: 1@like.audio */
+/* The loudness scope as modules (src/views/dbfs/init-canvas.ts; user, 2026-12-06: "the loudness analyzer should be
+   modular now", "scale is a module", "and the rest is one big modules", "SCALE and to the left of it a vertical VU
+   meter"): a VU module, the SCALE module (as wide as the scale's margin, --dbfs-padl) and the LOUDNESS module. The
+   scope's one canvas runs under the SCALE and LOUDNESS frames: their tops, feet and aluminium trim are drawn over it. */
+#dbfsStage { flex-direction: row; }
+#dbfsStage > .dbfs-vu-mod { flex: none; height: 100%; aspect-ratio: 1.6 / 5.25; max-width: 100%; }
+#dbfsStage > .dbfs-vu-mod .ir-panel-grp { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; }
+#dbfsStage > .dbfs-inner { min-width: 0; }
+.dbfs-mods { position: absolute; inset: 0; display: flex; pointer-events: none; z-index: 2; }
+.dbfs-frame { position: relative; display: flex; flex-direction: column; justify-content: space-between; height: 100%; box-sizing: border-box;
+  --wbs-trim-l: linear-gradient(90deg, #fff 0%, #d2d6da 45%, #9ca2a8 55%, #e4e7ea 100%);
+  background: var(--wbs-ext-trim, var(--wbs-trim-l)) left top / 4px 100% no-repeat, var(--wbs-ext-trim, var(--wbs-trim-l)) right top / 4px 100% no-repeat; }
+.dbfs-frame-scale { flex: none; width: var(--dbfs-padl, 60px); }
+.dbfs-frame-graph { flex: 1 1 auto; min-width: 0; }
+.dbfs-frame > .wbs-mod-top, .dbfs-frame > .dbfs-foot { height: 22px; padding: 0 9px; margin: 0 4px; background: var(--wbs-plate, #25292e); color: var(--wbs-ink, #e6eaee); }
+.dbfs-frame > .dbfs-foot { height: 24px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; font: 800 0.62rem 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: 0.06em; color: var(--wbs-legend, #ea580c); }
+.dbfs-frame > .dbfs-foot > .wbs-screw { grid-column: 2; }
+.dbfs-frame > .dbfs-foot > span { grid-column: 3; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dbfs-frame-scale > .wbs-mod-top > span:first-child, .dbfs-frame-scale > .dbfs-foot > span { display: none; }
+.dbfs-frame-scale > .wbs-mod-top { grid-template-columns: auto; justify-content: center; }
+.dbfs-frame-scale > .wbs-mod-top > span:last-child { display: none; }
+.dbfs-frame-scale > .dbfs-foot { grid-template-columns: auto; justify-content: center; }
+.dbfs-frame-scale > .dbfs-foot > .wbs-screw { grid-column: 1; }
+/* behind the translucent graph (graph.ts): the module's plate */
+#dbfsStage .dbfs-inner { background: var(--wbs-plate, #25292e) !important; }
+/* LEFT and RIGHT under their VUs */
+#dbfsStage .dbfs-vu-mod .ir-vu::after { position: absolute; top: calc(100% + 6px); left: 0; right: 0; text-align: center; font: 800 0.7rem/1 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--wbs-ink, #e6eaee); }
+#dbfsStage .dbfs-vu-mod .ir-vu[data-ir-vu="vu_l"]::after { content: 'L'; }
+#dbfsStage .dbfs-vu-mod .ir-vu[data-ir-vu="vu_r"]::after { content: 'R'; }
+/* the aluminium back on the loudness modules (user, 2026-12-06: "it is missing the aluminium", after "no metal on the
+   loudness panels" earlier the same day): the theme's extrusion at every module's edges, as on every rack */

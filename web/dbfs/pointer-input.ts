@@ -1,0 +1,160 @@
+/*! Copyright (c) 2016 Tony Kuzub. All rights reserved. Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). Distribution and reuse, in part or in any form, is strictly frowned upon; usage and permissions: 1@like.audio */
+import type { DbfsView } from '../dbfs-view';
+import type { VisibleNtpDot } from '../../../src/time/ntp-types';
+import { CAPTURE_STEPS } from './capture-steps';
+import { computeLayout } from './layout';
+import { ntpReceiptCard } from './ntp-receipt-card';
+import { watermarkHit, setHoveredWatermark } from './watermark-marks';
+import { watermarkCard } from './watermark-card';
+
+/* Canvas cursor, hover inspection & lime line (-18 dBFS 0 VU reference) scroll zoom. */
+
+/** Device-pixel pointer position and whether it lies within `tol` CSS px of the lime line. */
+function limeHit(v: DbfsView, wrapper: HTMLElement, e: any, tol: number): { x: number; y: number; over: boolean } {
+  const rect = wrapper.getBoundingClientRect();
+  const dpr = v.dpr || 1;
+  const x = (e.clientX - rect.left) * dpr;
+  const y = (e.clientY - rect.top) * dpr;
+  const { padL, plotW, limeY } = computeLayout(v); // the plot's own geometry (its margin follows the scale)
+  const over = Math.abs(y - limeY) <= tol * dpr && x >= (padL - 40 * dpr) && x <= (padL + plotW + 20 * dpr);
+  return { x, y, over };
+}
+
+/** Check if pointer is over the bottom time axis (e.g. current time tick mark) */
+function timeAxisHit(v: DbfsView, wrapper: HTMLElement, e: any): boolean {
+  const rect = wrapper.getBoundingClientRect();
+  const dpr = v.dpr || 1;
+  const y = (e.clientY - rect.top) * dpr;
+  const padT = 18 * dpr;
+  const padB = 26 * dpr;
+  const plotH = Math.max(10, (v.h || 300) - padT - padB);
+  return y >= (padT + plotH - 6 * dpr);
+}
+
+/** Check if pointer is over an NTP event dot on the graph */
+function ntpDotHit(v: DbfsView, x: number, y: number): VisibleNtpDot | null {
+  if (!v.visibleNtpDots || v.visibleNtpDots.length === 0) return null;
+  for (let i = v.visibleNtpDots.length - 1; i >= 0; i--) {
+    const dot = v.visibleNtpDots[i];
+    const dist = Math.hypot(x - dot.x, y - dot.y);
+    if (dist <= dot.radius) {
+      return dot;
+    }
+  }
+  return null;
+}
+
+export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
+  wrapper.addEventListener('pointermove', (e: any) => {
+    const { x, y, over: overLime } = limeHit(v, wrapper, e, 32);
+    const hitNtp = ntpDotHit(v, x, y);
+    const overTime = timeAxisHit(v, wrapper, e);
+    v.hoverX = x;
+    v.hoverY = y;
+
+    if (!v.isDocked && v.hudEl && v.showHoverTelemetry) {
+      v.hudEl.style.display = 'block';
+    }
+
+    const hitWm = hitNtp ? null : watermarkHit(x, y);
+    setHoveredWatermark(hitWm?.d ?? null);
+    if (hitWm) {
+      v.isHoveringLime = false;
+      wrapper.style.cursor = 'pointer';
+      wrapper.title = '';
+      watermarkCard.show(hitWm.d, e.clientX, e.clientY, wrapper.getBoundingClientRect());
+      return;
+    }
+    watermarkCard.hideLater();
+
+    if (hitNtp) {
+      v.hoveredNtpReceipt = hitNtp.receipt;
+      v.isHoveringLime = false;
+      wrapper.style.cursor = 'pointer';
+      const sign = hitNtp.receipt.offsetMs >= 0 ? '+' : '';
+      wrapper.title = `🍁 NTP Event: ${hitNtp.receipt.server} (${sign}${hitNtp.receipt.offsetMs.toFixed(2)}ms) - Click to inspect receipt`;
+      ntpReceiptCard.showReceipt(hitNtp.receipt, e.clientX, e.clientY, wrapper.getBoundingClientRect());
+      return;
+    } else if (v.hoveredNtpReceipt) {
+      v.hoveredNtpReceipt = null;
+      ntpReceiptCard.hideWithDelay(250);
+    }
+
+    v.isHoveringLime = overLime;
+    if (overLime) {
+      wrapper.style.cursor = 'ns-resize';
+      wrapper.title = '';
+    } else if (overTime) {
+      wrapper.style.cursor = 'pointer';
+      wrapper.title = 'Click current time to open Master Studio Clock';
+    } else {
+      wrapper.style.cursor = 'crosshair';
+      wrapper.title = '';
+    }
+  });
+
+  wrapper.addEventListener('click', (e: any) => {
+    const rect = wrapper.getBoundingClientRect();
+    const dpr = v.dpr || 1;
+    const x = (e.clientX - rect.left) * dpr;
+    const y = (e.clientY - rect.top) * dpr;
+    const hitNtp = ntpDotHit(v, x, y);
+    if (hitNtp) {
+      ntpReceiptCard.togglePin(hitNtp.receipt, e.clientX, e.clientY, rect);
+      return;
+    }
+    const hitWm = watermarkHit(x, y);
+    if (hitWm) {
+      watermarkCard.togglePin(hitWm.d, e.clientX, e.clientY, rect);
+      return;
+    }
+
+    if (timeAxisHit(v, wrapper, e)) {
+      window.dispatchEvent(new CustomEvent('xtm:open-clock'));
+    }
+  });
+
+  wrapper.addEventListener('pointerleave', () => {
+    v.hoverX = null;
+    v.hoverY = null;
+    v.isHoveringLime = false;
+    v.hoveredNtpReceipt = null;
+    ntpReceiptCard.hideWithDelay(250);
+    setHoveredWatermark(null);
+    watermarkCard.hideLater();
+    wrapper.style.cursor = 'default';
+    if (!v.isDocked && v.hudEl) {
+      v.hudEl.style.display = '';
+    }
+  });
+
+  // Using the scroll wheel when over the lime line zooms the time scale in and out
+  wrapper.addEventListener('wheel', (e: any) => {
+    const { over: overLime } = limeHit(v, wrapper, e, 35);
+    if (!overLime) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const curIdx = v.secondsToSlider(v.captureLength);
+    let nextIdx = curIdx;
+
+    if (e.deltaY < 0) {
+      // Scroll UP: Zoom IN (shorter timeframe)
+      nextIdx = Math.max(0, curIdx - 1);
+    } else if (e.deltaY > 0) {
+      // Scroll DOWN: Zoom OUT (longer timeframe)
+      nextIdx = Math.min(CAPTURE_STEPS.length - 1, curIdx + 1);
+    }
+
+    if (nextIdx !== curIdx) {
+      v.captureLength = CAPTURE_STEPS[nextIdx].sec;
+      v.zoomFeedbackTime = performance.now();
+      v.zoomFeedbackText = `ZOOM: ${v.formatDuration(v.captureLength)}`;
+
+      const slider = document.getElementById('scopeLengthSlider') as HTMLInputElement | null;
+      const valBadge = document.getElementById('scopeLengthVal') as HTMLElement | null;
+      if (slider) slider.value = String(nextIdx);
+      if (valBadge) valBadge.textContent = v.formatDuration(v.captureLength);
+    }
+  }, { passive: false });
+}

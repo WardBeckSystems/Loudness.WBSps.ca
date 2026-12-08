@@ -6,9 +6,12 @@ The **loudness** meter of the Ward-Beck XTM: ITU-R BS.1770 K-weighting (the shel
 
 | | |
 |---|---|
+| `web/` | the loudness tab: `dbfs-view.ts` and its parts in `dbfs/` (the scrolling level and LUFS graph, history, capture, HUD, minute markers, reference lines, the pyramid, palettes per theme), the scope settings (`settings/scope-options.ts`), its CSS (`dbfs-modules.css`, `hud.css`, `scope-toolbar.css`, `lufs-glow.css`); and `dsp/` (`k-weighting.ts`, `loudness.ts`), the JavaScript BS.1770 when the WASM is not loaded |
 | `assembly/` | AssemblyScript, compiled with the rest of the meter DSP into one WebAssembly module (`public/meter-dsp.wasm`) by [XTM.WBSps.ca](https://github.com/WardBeckSystems/XTM.WBSps.ca) (`npm run build:wasm`), where this repo is mounted as `Loudness.WBSps.ca/`. One function per file. |
 
 The engine's shared parts (buffers, sample rate, calibration, `processBlock`) stay in the XTM's `assembly/core/`.
+
+LUFS is measured only in the browser; the Tap has no loudness code of its own.
 
 Copyright (c) 2026 Ward-Beck Systems (Ward-Beck.com - Ward-Beck.ca). All rights reserved.
 Copyright (c) 2016 Tony Kuzub. All rights reserved.
