@@ -1,4 +1,4 @@
-/*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (1@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /* The loudness scope as modules (src/views/dbfs/init-canvas.ts; user, 2026-12-06: "the loudness analyzer should be
    modular now", "scale is a module", "and the rest is one big modules", "SCALE and to the left of it a vertical VU
    meter"): a VU module, the SCALE module (as wide as the scale's margin, --dbfs-padl) and the LOUDNESS module. The

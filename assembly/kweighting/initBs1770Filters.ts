@@ -1,4 +1,4 @@
-/*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (1@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 import { K_SHELF_F0_HZ, K_SHELF_GAIN_DB, K_SHELF_VB_EXP, K_HP_F0_HZ, K_HP_Q } from "./constants";
 import {
   kShelf_b0, kShelf_b1, kShelf_b2, kShelf_a1, kShelf_a2,
