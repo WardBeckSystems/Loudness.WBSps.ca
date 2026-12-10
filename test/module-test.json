@@ -1,0 +1,5 @@
+{
+  "views": [
+    {"view": "loudness", "selectors": {".dbfs-canvas-wrapper": 1, "canvas": 1, ".hud-row": 4}}
+  ]
+}

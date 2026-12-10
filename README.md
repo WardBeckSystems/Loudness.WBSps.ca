@@ -13,5 +13,7 @@ The engine's shared parts (buffers, sample rate, calibration, `processBlock`) st
 
 LUFS is measured only in the browser; the Tap has no loudness code of its own.
 
+Test procedure and link check: [TEST.md](TEST.md).
+
 Copyright (c) 2026 Ward-Beck Systems (Ward-Beck.com - Ward-Beck.ca). All rights reserved.
 Copyright (c) 2016 Tony Kuzub. All rights reserved.
