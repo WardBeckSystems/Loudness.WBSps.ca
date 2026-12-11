@@ -28,6 +28,10 @@ export interface ScopeLayout {
   hintFont: number;
 }
 
+// a really small phone (user, 2026-12-11: "when really really small on a phone the rack screws and module names should
+// disappear"): the tops and feet are gone (css/components/wbs-modules.css, same query), the plot takes their room
+const TINY = typeof matchMedia === 'function' ? matchMedia('(pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 500px)') : null;
+
 export function computeLayout(v: DbfsView): ScopeLayout {
   const W = v.w;
   const H = v.h;
@@ -36,8 +40,9 @@ export function computeLayout(v: DbfsView): ScopeLayout {
   const padR = 28 * dpr;
   // the scope is modules now (user, 2026-12-06: "the loudness analyzer should be modular now"): the plot clears each
   // module's top (WBS · screw · model) and its foot (dbfs-modules.css)
-  const padT = (18 + 22) * dpr;
-  const padB = (26 + 24) * dpr;
+  const tiny = TINY?.matches ?? false;
+  const padT = (18 + (tiny ? 0 : 22)) * dpr;
+  const padB = (26 + (tiny ? 0 : 24)) * dpr;
   // The scale is numbers only, as tall as a 4 dB step allows (10 … 30 px), and the left margin as wide as they need
   // (user, 2026-12-05: "the scale and the text of the scale should become numbers and the legend key should grow
   // with it as needed"): "-24" is three characters of a monospace about 0.62 em wide.
