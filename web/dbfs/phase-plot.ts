@@ -8,6 +8,8 @@ import { pyrSample } from './pyramid';
    Same convention as the front-panel phase LEDs (in phase lights the 180 deg end):
    in phase (r = +1) at the top = 180, 90 in the middle, out of phase (r = -1) at the bottom = 0. */
 
+const SILENT_DB = -58;
+
 export function drawPhasePlot(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, win: TraceWindow, mc: boolean): void {
   const { dpr, padL, plotW, maxX, bufLen, dbToY } = L;
   const { minX, targetSamples, startIdx } = win;
@@ -56,11 +58,27 @@ export function drawPhasePlot(v: DbfsView, ctx: CanvasRenderingContext2D, L: Sco
       const k0 = Math.floor(k), k1 = Math.min(targetSamples - 1, k0 + 1), f = k - k0;
       r = v.histPhase[(startIdx + k0) % bufLen]! * (1 - f) + v.histPhase[(startIdx + k1) % bufLen]! * f;
     }
-    const deg = 180 - Math.acos(Math.max(-1, Math.min(1, r))) * 180 / Math.PI;
+    // silence has no phase: down at 0, so the solid fill is only where there is sound
+    const lvl = v.histSum[(startIdx + Math.floor(k)) % bufLen]!;
+    const deg = lvl <= SILENT_DB ? 0 : 180 - Math.acos(Math.max(-1, Math.min(1, r))) * 180 / Math.PI;
     const y = degToY(deg);
     if (c === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y);
   }
   ctx.strokeStyle = phaseCol;
   ctx.lineWidth = 1.4 * dpr;
   ctx.stroke();
+  // solid from 0 deg up to the trace, over the loudness (stacked, 2026-12-10)
+  ctx.lineTo(minX, yBot);
+  ctx.lineTo(maxX, yBot);
+  ctx.closePath();
+  ctx.fillStyle = v.PAL.fillPhaseSolid ?? phaseCol;
+  ctx.fill();
+  // the scale on top of the fill
+  ctx.save();
+  ctx.font = `bold ${Math.round(10 * dpr)}px ui-monospace, "SF Mono", monospace`;
+  ctx.textAlign = 'right';
+  ctx.fillStyle = phaseCol;
+  ctx.textBaseline = 'middle'; ctx.fillText('90°', xr, degToY(90));
+  ctx.textBaseline = 'bottom'; ctx.fillText('0°', xr, yBot - 2 * dpr);
+  ctx.restore();
 }

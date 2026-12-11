@@ -9,4 +9,5 @@ export const PAL_MXL: Record<string, string> = {
   textMuted: '#a9c0ee',
   textLufsS: '#ffd84a', // short-term: the PPM needle's yellow (was purple)
   phase: 'rgba(147, 187, 255, 0.9)',
+  fillLufsSolid: '#5a4050', fillPhaseSolid: '#2f4f9a',
 };

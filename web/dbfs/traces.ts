@@ -12,6 +12,10 @@ export function drawTraces(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeL
                  lineW: number, doFill: boolean = true, fade: boolean = false, histNorm: Float32Array | null = null) =>
     drawCurve(v, ctx, L, win, hist, stroke, fill, lineW, doFill, fade, histNorm);
 
+  // 0. Perceived loudness, solid to the floor, at the back: the levels and the phase stack over it (user, 2026-12-10:
+  //    "make the phases solid and the loudness solid all the way to zero … they should stack on top of one another")
+  if (v.showLufs) curve(v.histLufsM, null, v.PAL.fillLufsSolid ?? s.fillLufs, 1, true, false);
+
   // 1. Channel B (Right Peak - Red)
   if (v.showChB) {
     curve(v.histR, s.strokeB, s.fillB, 1.5, true, s.doFade, v.histNormR);
@@ -38,7 +42,7 @@ export function drawTraces(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeL
     // the scope, redrawn every frame, took a fifth of the page's CPU and starved everything else (2026-12-10 HAR
     // "SOOOOOO SLOW": timers 25-50 s late, the TAP's flow dropped). McCurdy: just the fill, no halo.
     if (!mc) curve(v.histLufsM, 'rgba(249, 115, 22, 0.18)', null, 12.0, false, false);
-    curve(v.histLufsM, mc ? null : 'rgba(249, 115, 22, 0.45)', s.fillLufs, 5.0, true, false);
+    curve(v.histLufsM, mc ? null : 'rgba(249, 115, 22, 0.45)', null, 5.0, false, false);
     // Sharp luminous core (100% solid edge-to-edge)
     curve(v.histLufsM, '#fb923c', null, 2.6, false, false);
   }

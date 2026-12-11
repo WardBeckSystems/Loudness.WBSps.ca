@@ -3,6 +3,7 @@
 
 export const PAL_MC_DARK: Record<string, string> = {
   bg: '#16222c',
+  fillLufsSolid: '#4a3222', fillPhaseSolid: '#33264f',
   grid: '#243543',
   gridTime: '#1e2c38',
   textMuted: '#94a3b8',

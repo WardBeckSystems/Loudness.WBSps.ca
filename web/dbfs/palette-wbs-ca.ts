@@ -3,6 +3,7 @@
 
 export const PAL_WBS_CA: Record<string, string> = {
   bg: '#dedcd4',
+  fillLufsSolid: '#efc79c', fillPhaseSolid: '#d6c3ec',
   grid: '#c4c0b2',
   gridTime: '#cdc8bb',
   textMuted: '#5c5a50',

@@ -23,7 +23,8 @@ export function drawGraph(v: DbfsView, L: ScopeLayout): boolean {
 
   // Background, translucent: the module's plate shows through (user, 2026-12-06: "this graph bg should be translucent")
   ctx.clearRect(0, 0, L.W, L.H);
-  ctx.globalAlpha = 0.55;
+  // McCurdy paper: solid, the wood behind it made the traces hard to read (user, 2026-12-10: "the visibility is weird")
+  ctx.globalAlpha = document.body.classList.contains('theme-mccurdy') ? 1 : 0.55;
   ctx.fillStyle = v.PAL.bg;
   ctx.fillRect(0, 0, L.W, L.H);
   ctx.globalAlpha = 1;
