@@ -8,7 +8,6 @@ import { drawCurve } from './draw-curve';
 /* Level and loudness traces in back-to-front order. */
 
 export function drawTraces(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, win: TraceWindow, s: TraceStyles, mc: boolean): void {
-  const dpr = L.dpr;
   const curve = (hist: Float32Array, stroke: string | CanvasGradient | null, fill: string | CanvasGradient | null,
                  lineW: number, doFill: boolean = true, fade: boolean = false, histNorm: Float32Array | null = null) =>
     drawCurve(v, ctx, L, win, hist, stroke, fill, lineW, doFill, fade, histNorm);
@@ -35,16 +34,13 @@ export function drawTraces(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeL
 
   // 5. Perceived Loudness (Momentary LUFS - Orange Glow, NEVER FADES, EXACT)
   if (v.showLufs) {
-    ctx.save();
-    if (!mc) {
-      ctx.shadowColor = '#f97316';
-      ctx.shadowBlur = 12 * dpr;
-    }
-    // Ambient neon glow stroke (dark mode); McCurdy: just the fill, no halo
+    // The glow is a wide faint stroke under a narrower one, not shadowBlur: a blurred shadow on a path the width of
+    // the scope, redrawn every frame, took a fifth of the page's CPU and starved everything else (2026-12-10 HAR
+    // "SOOOOOO SLOW": timers 25-50 s late, the TAP's flow dropped). McCurdy: just the fill, no halo.
+    if (!mc) curve(v.histLufsM, 'rgba(249, 115, 22, 0.18)', null, 12.0, false, false);
     curve(v.histLufsM, mc ? null : 'rgba(249, 115, 22, 0.45)', s.fillLufs, 5.0, true, false);
     // Sharp luminous core (100% solid edge-to-edge)
     curve(v.histLufsM, '#fb923c', null, 2.6, false, false);
-    ctx.restore();
   }
 
   // 6. Short-Term Loudness S (3.0s - Purple #c084fc)
