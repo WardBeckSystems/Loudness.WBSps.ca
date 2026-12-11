@@ -71,7 +71,9 @@ export function initCanvas(v: DbfsView): void {
   }
 
   v.handleResize();
-  window.addEventListener('resize', () => v.handleResize());
+  // the window's own resizes and zooms (a size change of the scope's box is the ResizeObserver's below): not the one
+  // the view switch dispatches, which measured the scope in every switch's frame (XTM#66)
+  window.addEventListener('resize', (e) => { if (e.isTrusted) v.handleResize(); });
   if (window.ResizeObserver) {
     v.ro = new ResizeObserver(() => v.handleResize());
     v.ro.observe(v.container);
