@@ -13,6 +13,8 @@ import { bpmFeed } from '../../../src/app/bpm-feed';
  * With a tempo (the BPM module, app/bpm-feed.ts) the sparkles are fireworks on the beat of the tempo heard
  * at their own minute, counted from that minute: not the tempo playing now (user, 2026-12-04).
  */
+/** the font each canvas was last given here, as the canvas spells it back */
+const fontSeen = new WeakMap<CanvasRenderingContext2D, [string, string]>();
 export function drawMinuteMarkers(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, nowMs: number): void {
   const { dpr, padL, padT, plotW, plotH, maxX } = L;
   const capSec = v.getActiveSpanSec();
@@ -31,6 +33,11 @@ export function drawMinuteMarkers(v: DbfsView, ctx: CanvasRenderingContext2D, L:
   const firstMinuteMs = Math.ceil(startMs / 60000) * 60000;
   const lastMinuteMs = Math.floor(nowMs / 60000) * 60000;
 
+  // the labels' font set once a frame, before the markers' save/restore (each set of a canvas's font restyles the page
+  // first: XTM#70, a trace 2026-12-11, 259 forced style recalcs here in a walk)
+  const font = `bold ${Math.round(9.5 * dpr)}px ui-monospace, "SF Mono", monospace`;
+  const seen = fontSeen.get(ctx);
+  if (!seen || seen[0] !== font || ctx.font !== seen[1]) { ctx.font = font; fontSeen.set(ctx, [font, ctx.font]); }
   for (let mMs = firstMinuteMs; mMs <= lastMinuteMs; mMs += 60000) {
     const ageSec = (nowMs - mMs) / 1000;
     if (ageSec < 0 || ageSec > capSec) continue;
@@ -100,7 +107,6 @@ export function drawMinuteMarkers(v: DbfsView, ctx: CanvasRenderingContext2D, L:
 
     // Only render the minute label if it has breathing room from edges
     if (maxX - x > 32 * dpr && x - padL > 24 * dpr) {
-      ctx.font = `bold ${Math.round(9.5 * dpr)}px ui-monospace, "SF Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.fillStyle = isMcCurdy ? '#7f1d1d' : '#38bdf8';
