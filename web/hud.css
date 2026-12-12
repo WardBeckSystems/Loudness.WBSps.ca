@@ -229,3 +229,6 @@
   font-weight: 800;
   margin-top: 2px;
 }
+
+/* a finger drags the card by its header instead of panning the page (touch audit, 2026-12-12) */
+.hud-header { touch-action: none; }
