@@ -1,7 +1,7 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * The render of one frame: push the live sample, draw the graph off screen, copy it, then draw the live overlays and
- * the HUD.
+ * The render of one frame: push the live sample, draw the graph and the live overlays off screen, copy the frame, then
+ * write the HUD.
  *
  * Why: one function sets the order of the drawing steps. Used by: dbfs-view.ts (render).
  */
@@ -68,20 +68,33 @@ export function renderFrame(v: DbfsView, _model: XtmModel, levels: MeterFrameTel
   }
 
   if (shouldUpdateGraph && !drawGraph(v, L)) return;
+  if (!v.ctx || !v.graphCanvas || !v.graphCtx) return;
 
-  // Copy the graph from the off-screen canvas.
-  if (!v.ctx || !v.graphCanvas) return;
-  v.ctx.clearRect(0, 0, v.canvas?.width ?? 0, v.canvas?.height ?? 0);
-  v.ctx.drawImage(v.graphCanvas, 0, 0);
-  const ctx = v.ctx;
-
+  // Draw the live overlays on the off-screen graph canvas too, then copy one finished frame to the shown canvas.
+  // Why: the off-screen canvas is not in the page. A font set or a text draw on the shown canvas made the page
+  // calculate its styles first, in each frame (XTM.WBSps.ca#98: 1.2 s self time in drawSignalLossWarning,
+  // then 2.5 s in drawMinuteMarkers). The graph is drawn again in each frame, so the overlays do not stay on it.
+  const ctx = v.graphCtx;
+  // Start the overlays from the default state, and keep their state off the next graph.
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.setLineDash([]);
+  ctx.shadowBlur = 0;
   drawMinuteMarkers(v, ctx, L, Date.now());
   drawZoomOverlay(v, ctx, L);
   drawCursorTrace(v, ctx, L);
   drawLeadingDots(v, ctx, L);
   drawNtpDots(v, ctx, L, Date.now());
   drawWatermarkMarks(v, ctx, L, Date.now());
-  // The canvas has no colour legend: the user asked to remove it. The hover HUD shows the colours.
-  updateHudReadout(v, live, L.bufLen);
   drawSignalLossWarning(v, ctx, L, now);
+  ctx.restore();
+
+  v.ctx.clearRect(0, 0, v.canvas?.width ?? 0, v.canvas?.height ?? 0);
+  v.ctx.drawImage(v.graphCanvas, 0, 0);
+
+  // The canvas has no colour legend: the user asked to remove it. The hover HUD shows the colours.
+  // The DOM writes come after all canvas drawing, so that no canvas call waits for a style recalc (XTM.WBSps.ca#98).
+  updateHudReadout(v, live, L.bufLen);
 }

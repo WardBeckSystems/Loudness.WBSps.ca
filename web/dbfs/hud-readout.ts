@@ -14,39 +14,87 @@ const fmt = (x: number) => (x > -60 ? x.toFixed(1) : '-INF');
 /** Gives a level like fmt, with '+' above 0. Why: the sum and the difference can be above 0 dBFS. */
 const fmtSigned = (x: number) => (x > -60 ? (x > 0 ? '+' : '') + x.toFixed(1) : '-INF');
 
-/** Writes the newest values into the HUD rows, the time scale (or the signal-loss warning) and the clip count. Why: renderFrame calls it for each frame. */
+/** The text, colour and display that this file last wrote to each HUD element. Why: a write of the same value still dirties the page's style, and the next canvas font set then forces a style recalc (XTM.WBSps.ca#98). */
+const written = new WeakMap<HTMLElement, string>();
+
+/** Writes the text into the element only when it changed. Why: updateHudReadout runs in each frame, and most values stay the same. */
+function setText(el: HTMLElement | null | undefined, text: string): void {
+  if (!el || written.get(el) === text) return;
+  written.set(el, text);
+  el.textContent = text;
+}
+
+/** Writes one style property only when it changed. Why: the same as setText, for the colour and the display. */
+const styleSeen = new WeakMap<HTMLElement, Record<string, string>>();
+function setStyle(el: HTMLElement | null | undefined, prop: 'color' | 'display', value: string): void {
+  if (!el) return;
+  let seen = styleSeen.get(el);
+  if (!seen) { seen = {}; styleSeen.set(el, seen); }
+  if (seen[prop] === value) return;
+  seen[prop] = value;
+  el.style[prop] = value;
+}
+
+/** Writes the newest values into the HUD rows, the time scale (or the signal-loss warning) and the clip count. Why: renderFrame calls it for each frame; only the changed values go to the DOM. */
 export function updateHudReadout(v: DbfsView, live: LiveLevels, bufLen: number): void {
   if (!v.hudChA) return;
   const last = (v.head - 1 + bufLen) % bufLen;
-  const latestL = v.histL[last];
-  const latestR = v.histR[last];
 
-  v.hudChA.textContent = fmt(latestL) + ' dBFS';
-  if (v.hudChB) v.hudChB.textContent = fmt(latestR) + ' dBFS';
-  if (v.hudSum) v.hudSum.textContent = fmtSigned(v.histSum[last]) + ' dBFS';
-  if (v.hudDiff) v.hudDiff.textContent = fmtSigned(v.histDiff[last]) + ' dBFS';
-  if (v.hudLufsM) v.hudLufsM.textContent = fmt(live.liveLufsM) + ' LUFS';
-  if (v.hudLufsS) v.hudLufsS.textContent = fmt(live.liveLufsS) + ' LUFS';
-  if (v.hudLufsI) v.hudLufsI.textContent = fmt(live.liveLufsI) + ' LUFS';
-  if (v.hudLra) v.hudLra.textContent = (live.liveLra > 0 ? live.liveLra.toFixed(1) : '0.0') + ' LU';
-  if (v.hudMax) v.hudMax.textContent = `L ${fmt(v.peakMaxL)} | R ${fmt(v.peakMaxR)}`;
+  setText(v.hudChA, fmt(v.histL[last]) + ' dBFS');
+  setText(v.hudChB, fmt(v.histR[last]) + ' dBFS');
+  setText(v.hudSum, fmtSigned(v.histSum[last]) + ' dBFS');
+  setText(v.hudDiff, fmtSigned(v.histDiff[last]) + ' dBFS');
+  setText(v.hudLufsM, fmt(live.liveLufsM) + ' LUFS');
+  setText(v.hudLufsS, fmt(live.liveLufsS) + ' LUFS');
+  setText(v.hudLufsI, fmt(live.liveLufsI) + ' LUFS');
+  setText(v.hudLra, (live.liveLra > 0 ? live.liveLra.toFixed(1) : '0.0') + ' LU');
+  setText(v.hudMax, `L ${fmt(v.peakMaxL)} | R ${fmt(v.peakMaxR)}`);
 
   if (v.hudTimeMode) {
     if (v.hasSignalLost) {
-      v.hudTimeMode.textContent = `⚠ LOSS OF SIGNAL (SILENCE > 10s)`;
-      v.hudTimeMode.style.color = '#fbbf24';
+      setText(v.hudTimeMode, `⚠ LOSS OF SIGNAL (SILENCE > 10s)`);
+      setStyle(v.hudTimeMode, 'color', '#fbbf24');
     } else {
-      v.hudTimeMode.textContent = `ITU-R BS.1770-4 · ${timeModeSpec(v.timeMode).label}`;
-      v.hudTimeMode.style.color = '';
+      setText(v.hudTimeMode, `ITU-R BS.1770-4 · ${timeModeSpec(v.timeMode).label}`);
+      setStyle(v.hudTimeMode, 'color', '');
     }
   }
 
   if (v.clipCountL > 0 || v.clipCountR > 0) {
-    if (v.hudClipRow) v.hudClipRow.style.display = 'flex';
-    if (v.hudClips) v.hudClips.textContent = String(v.clipCountL + v.clipCountR);
-  } else if (v.hudClipRow) {
-    v.hudClipRow.style.display = 'none';
+    setStyle(v.hudClipRow, 'display', 'flex');
+    setText(v.hudClips, String(v.clipCountL + v.clipCountR));
+  } else {
+    setStyle(v.hudClipRow, 'display', 'none');
   }
+}
+
+/** The warning text, drawn one time for each pixel ratio. Why: a font set on the shown canvas forces a style recalc in each frame (XTM.WBSps.ca#98: 1.2 s self time); a copy of a bitmap does not. */
+let warnSprite: { dpr: number; img: OffscreenCanvas | HTMLCanvasElement; w: number } | null = null;
+
+/** Gives the warning bitmap for this pixel ratio, and makes it when the ratio changed. Why: drawSignalLossWarning copies it in each frame. */
+function warningSprite(dpr: number): { img: OffscreenCanvas | HTMLCanvasElement; w: number } | null {
+  if (warnSprite && warnSprite.dpr === dpr) return warnSprite;
+  const font = `bold ${Math.round(11 * dpr)}px ui-monospace, monospace`;
+  const text = '⚠ LOSS OF SIGNAL (>10s)';
+  // An OffscreenCanvas is not in the page, so its font set does not calculate the page's styles.
+  const img: OffscreenCanvas | HTMLCanvasElement = typeof OffscreenCanvas !== 'undefined'
+    ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
+  let c = img.getContext('2d') as OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null;
+  if (!c) return null;
+  c.font = font;
+  const w = Math.ceil(c.measureText(text).width) + 2;
+  const h = Math.ceil(16 * dpr);
+  img.width = w;
+  img.height = h;
+  // A size change clears the context state, so set the font again.
+  c = img.getContext('2d') as OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
+  c.font = font;
+  c.textAlign = 'right';
+  c.textBaseline = 'top';
+  c.fillStyle = '#fbbf24';
+  c.fillText(text, w - 1, 0);
+  warnSprite = { dpr, img, w };
+  return warnSprite;
 }
 
 /** Draws the flashing warning on the scope after 10 s without a signal. Why: a lost signal must be easy to see. */
@@ -54,11 +102,8 @@ export function drawSignalLossWarning(v: DbfsView, ctx: CanvasRenderingContext2D
   if (!v.hasSignalLost) return;
   const flashOn = Math.floor((now % 1200) / 600) === 0;
   if (!flashOn) return;
-  ctx.save();
-  ctx.font = `bold ${Math.round(11 * L.dpr)}px ui-monospace, monospace`;
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = '#fbbf24';
-  ctx.fillText('⚠ LOSS OF SIGNAL (>10s)', L.W - 32 * L.dpr, L.padT + 8 * L.dpr);
-  ctx.restore();
+  const s = warningSprite(L.dpr);
+  if (!s) return;
+  // The right edge of the text is 32 px from the right of the canvas, as before.
+  ctx.drawImage(s.img, Math.round(L.W - 32 * L.dpr - s.w + 1), Math.round(L.padT + 8 * L.dpr));
 }

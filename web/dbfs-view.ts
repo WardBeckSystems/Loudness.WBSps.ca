@@ -294,7 +294,7 @@ export class DbfsView {
   setBeta(b: number): void { setBeta(this, b); }
   setTimeMode(mode: TimeScaleMode): void { setTimeMode(this, mode); }
   setCaptureLength(seconds: number): void { setCaptureLength(this, seconds); }
-  handleResize(): void { handleResize(this); }
+  handleResize(box?: { width: number; height: number }): void { handleResize(this, box); }
 
   /** Adds the current levels to the history (history.ts). Why: renderFrame calls it for each frame. */
   push(dbL: number, dbR: number, lufsM: number, lufsS: number, phase: number = 1.0, dbSum: number = -60, dbDiff: number = -60, lufsI: number = -60): void {

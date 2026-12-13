@@ -88,8 +88,14 @@ export function initCanvas(v: DbfsView): void {
   // event that the view switch sends is ignored, because it measured the scope at each switch (XTM#66).
   window.addEventListener('resize', (e) => { if (e.isTrusted) v.handleResize(); });
   if (window.ResizeObserver) {
-    v.ro = new ResizeObserver(() => v.handleResize());
-    v.ro.observe(v.container);
+    // Watch the canvas wrapper and take its size from the observer's entry. Why: a getBoundingClientRect here forced
+    // the page's layout while other views changed it (XTM.WBSps.ca#98: 0.76 s self time in handleResize).
+    const box = v.canvas?.parentElement ?? v.container;
+    v.ro = new ResizeObserver((entries) => {
+      const r = entries[entries.length - 1]?.contentRect;
+      v.handleResize(box === v.canvas?.parentElement && r ? { width: r.width, height: r.height } : undefined);
+    });
+    v.ro.observe(box);
   }
 
   // Set the HUD's dock state.

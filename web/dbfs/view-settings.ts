@@ -81,11 +81,13 @@ export function setCaptureLength(v: DbfsView, seconds: number): void {
   v.graphDirty = true;
 }
 
-/** Sizes the canvases to the scope's box (max. 2 device pixels for each CSS pixel). Why: a resize must not stretch the graph. */
-export function handleResize(v: DbfsView): void {
-  if (!v.canvas) return;
+/**
+ * Sizes the canvases to the scope's box (max. 2 device pixels for each CSS pixel). Why: a resize must not stretch the graph.
+ * box: the wrapper's size in CSS pixels from the ResizeObserver; without it, this function measures the wrapper.
+ */
+export function handleResize(v: DbfsView, box?: { width: number; height: number }): void {
   if (!v.canvas || !v.canvas.parentElement) return;
-  const rect = v.canvas.parentElement.getBoundingClientRect();
+  const rect = box ?? v.canvas.parentElement.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = Math.round(rect.width * dpr);
   const h = Math.round(rect.height * dpr);
@@ -104,5 +106,9 @@ export function handleResize(v: DbfsView): void {
     v.graphDirty = true;
   }
   // Make the SCALE module as wide as the margin of the scale (dbfs-modules.css).
-  if (v.w > 0) v.container?.style.setProperty('--dbfs-padl', `${computeLayout(v).padL / (v.dpr || 1)}px`);
+  // Write the value only when it changed: each write dirties the page's style, and the observer calls this often (XTM.WBSps.ca#98).
+  if (v.w > 0 && v.container) {
+    const padl = `${computeLayout(v).padL / (v.dpr || 1)}px`;
+    if (v.container.style.getPropertyValue('--dbfs-padl') !== padl) v.container.style.setProperty('--dbfs-padl', padl);
+  }
 }
