@@ -1,10 +1,14 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The capture controls in the settings drawer: the time-scale keys, the capture length, CLEAR and the capture speed.
+ *
+ * Why: these controls change the capture, not the display. Used by: init-canvas.ts.
+ */
 import type { DbfsView } from '../dbfs-view';
 import type { TimeScaleMode } from '../../../src/types/telemetry';
 import { CAPTURE_STEPS, SPEED_STEPS } from './capture-steps';
 
-/* Settings-drawer capture controls: time scale buttons, capture length, CLEAR, capture speed. */
-
+/** Connects the time-scale keys, the length and speed sliders and CLEAR. Why: initCanvas calls it once. */
 export function bindCaptureControls(v: DbfsView): void {
   const btnLog = document.getElementById('btnScopeLog');
   const btnSuperLog = document.getElementById('btnScopeSuperLog');
@@ -52,7 +56,7 @@ export function bindCaptureControls(v: DbfsView): void {
     speedSlider.max = String(SPEED_STEPS.length - 1);
     speedSlider.step = '1';
     let initIdx = SPEED_STEPS.findIndex(s => s.fps === v.captureSpeed);
-    if (initIdx < 0) initIdx = 2; // 240 FPS default
+    if (initIdx < 0) initIdx = 2; // The default is 240 FPS.
     speedSlider.value = String(initIdx);
     if (speedVal) speedVal.textContent = SPEED_STEPS[initIdx].label;
 
@@ -64,7 +68,7 @@ export function bindCaptureControls(v: DbfsView): void {
       const step = SPEED_STEPS[idx];
       if (v.captureSpeed !== step.fps) {
         v.captureSpeed = step.fps;
-        // Re-allocate 10-minute circular ring buffer cache for new capture speed, flushing old memory
+        // Make the ring buffers again for the new speed (maxCaptureSec long). The old history goes.
         v.resizeBuffer(Math.round(v.maxCaptureSec * v.captureSpeed));
       }
       if (speedVal) speedVal.textContent = step.label;

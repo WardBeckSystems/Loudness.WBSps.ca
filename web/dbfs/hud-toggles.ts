@@ -1,11 +1,16 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The lookup of the HUD elements, and the on/off toggles of the traces (the HUD checkboxes and the drawer checkboxes).
+ *
+ * Why: the HUD and the drawer have a checkbox for each trace, and both must show the same state.
+ * Used by: init-canvas.ts.
+ */
 import type { DbfsView } from '../dbfs-view';
 
-/* HUD element lookup and the trace on/off toggles (HUD checkboxes + settings drawer checkboxes). */
-
+/** The name of a trace flag on DbfsView. Why: the toggles set these flags. */
 export type TraceKey = 'showChA' | 'showChB' | 'showSum' | 'showDiff' | 'showLufs' | 'showLufsS' | 'showLufsI';
 
-/** Trace flag, its localStorage key, and the settings-drawer checkbox id. */
+/** Each trace flag, its localStorage key and the id of its drawer checkbox. Why: the HUD and the drawer use the same list. */
 export const TRACE_TOGGLES: { key: TraceKey; storage: string; drawerId: string }[] = [
   { key: 'showChA', storage: 'xtm_scope_show_cha', drawerId: 'chkShowChA' },
   { key: 'showChB', storage: 'xtm_scope_show_chb', drawerId: 'chkShowChB' },
@@ -16,7 +21,7 @@ export const TRACE_TOGGLES: { key: TraceKey; storage: string; drawerId: string }
   { key: 'showLufsI', storage: 'xtm_scope_show_lufs_i', drawerId: 'chkShowLufsI' }
 ];
 
-/** Cache the HUD readout, checkbox and row elements on the view. */
+/** Keeps the HUD's readouts, checkboxes and rows on the view. Why: the render must not look them up in each frame. */
 export function queryHudElements(v: DbfsView, container: HTMLElement): void {
   v.hudEl = container.querySelector('#dbfsHoverHud');
   v.hudChA = container.querySelector('#hudChA');
@@ -35,7 +40,7 @@ export function queryHudElements(v: DbfsView, container: HTMLElement): void {
   v.dockContainer = null;
   v.btnDock = container.querySelector('#btnDockHud');
 
-  // HUD Trace Toggle Checkboxes
+  // The HUD's trace checkboxes.
   v.hudChkChA = container.querySelector('#hudChkChA');
   v.hudChkChB = container.querySelector('#hudChkChB');
   v.hudChkSum = container.querySelector('#hudChkSum');
@@ -53,6 +58,7 @@ export function queryHudElements(v: DbfsView, container: HTMLElement): void {
   v.hudRowLufsI = container.querySelector('#hudRowLufsI');
 }
 
+/** Gives each HUD checkbox with its row and its trace flag, in the order of TRACE_TOGGLES. Why: the sync and the bind use the same pairs. */
 function hudPairs(v: DbfsView): [HTMLInputElement | null, HTMLElement | null, TraceKey][] {
   return [
     [v.hudChkChA, v.hudRowChA, 'showChA'],
@@ -65,7 +71,7 @@ function hudPairs(v: DbfsView): [HTMLInputElement | null, HTMLElement | null, Tr
   ];
 }
 
-/** Sync HUD checkboxes, HUD row dimming and drawer checkboxes to the current trace flags. */
+/** Sets the HUD checkboxes, the dim HUD rows and the drawer checkboxes from the trace flags. Why: a change in one place shows in each place. */
 export function updateTraceToggles(v: DbfsView): void {
   const pairs = hudPairs(v);
   for (const [chk, , key] of pairs) if (chk) chk.checked = v[key];
@@ -75,7 +81,7 @@ export function updateTraceToggles(v: DbfsView): void {
   v.graphDirty = true;
 }
 
-/** Wire the HUD checkboxes: toggle the trace, persist it, re-sync everything. */
+/** Connects the HUD checkboxes: a change sets the trace, saves it and syncs each checkbox. Why: initCanvas calls it once. */
 export function bindHudTraceToggles(v: DbfsView): void {
   hudPairs(v).forEach(([chk, , key], i) => {
     if (!chk) return;
@@ -90,7 +96,7 @@ export function bindHudTraceToggles(v: DbfsView): void {
   updateTraceToggles(v);
 }
 
-/** Wire the settings-drawer trace checkboxes. */
+/** Connects the drawer's trace checkboxes. Why: the drawer also turns the traces on and off. */
 export function bindDrawerTraceToggles(v: DbfsView): void {
   for (const t of TRACE_TOGGLES) {
     const chk = document.getElementById(t.drawerId) as HTMLInputElement | null;

@@ -1,6 +1,11 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
-/* McCurdyRadio.ca dark studio broadcast blue palette overrides */
+/**
+ * The colours of the McCurdyRadio.ca dark theme (studio blue) that replace the dark palette's colours.
+ *
+ * Why: the scope follows the page's theme. Used by: palette.ts.
+ */
 
+/** The McCurdy dark colours. Why: applyThemePalette puts them over the dark palette. */
 export const PAL_MC_DARK: Record<string, string> = {
   bg: '#16222c',
   fillLufsSolid: '#4a3222', fillPhaseSolid: '#33264f',

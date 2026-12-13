@@ -1,23 +1,28 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The phase over time: a band with its own scale at the bottom of the dBFS range (−46 … −60 dBFS).
+ *
+ * It uses the convention of the phase LEDs on the front panel (in phase lights the 180° end):
+ * in phase (r = +1) = 180° at the top, 90° in the middle, out of phase (r = −1) = 0° at the bottom.
+ * Why: requirement 18 (the phase plotted across time). Used by: graph.ts.
+ */
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 import { type TraceWindow, kAtX } from './trace-window';
 import { pyrSample } from './pyramid';
 
-/* Phase over time: its own scale band layered over the bottom of the dBFS range (-46 .. -60 dBFS).
-   Same convention as the front-panel phase LEDs (in phase lights the 180 deg end):
-   in phase (r = +1) at the top = 180, 90 in the middle, out of phase (r = -1) at the bottom = 0. */
-
+/** The sum level, in dBFS, at or below which the phase shows 0°. Why: silence has no phase. */
 const SILENT_DB = -58;
 
+/** Draws the phase band, its scale and the phase trace with a solid fill. Why: drawGraph calls it when plotPhase is on. */
 export function drawPhasePlot(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, win: TraceWindow, mc: boolean): void {
   const { dpr, padL, plotW, maxX, bufLen, dbToY } = L;
   const { minX, targetSamples, startIdx } = win;
-  const yTop = dbToY(-46), yBot = dbToY(-60);   // half-height band at the bottom
+  const yTop = dbToY(-46), yBot = dbToY(-60);   // The band at the bottom.
   const degToY = (deg: number) => yBot - (deg / 180) * (yBot - yTop);
   const phaseCol = v.PAL.phase ?? 'rgba(168, 85, 247, 0.85)';
 
-  // Band, guide lines and scale
+  // The band, the guide lines and the scale.
   ctx.save();
   ctx.fillStyle = phaseCol; ctx.globalAlpha = mc ? 0.07 : 0.06;
   ctx.fillRect(padL, yTop, plotW, yBot - yTop);
@@ -40,7 +45,7 @@ export function drawPhasePlot(v: DbfsView, ctx: CanvasRenderingContext2D, L: Sco
   ctx.textBaseline = 'bottom'; ctx.fillText('0°', xr, yBot - 2 * dpr);
   ctx.restore();
 
-  // Trace (smoothed like the level lines when the history is squeezed)
+  // The trace. It is smoothed like the level traces when the history is squeezed.
   const kAt = (x: number): number => kAtX(v, L, win, x)[0];
   const absBase = v.absCount - targetSamples;
   const usePyr = v.pyr.has(v.histPhase) && v.pyrFor === v.histL;
@@ -58,7 +63,7 @@ export function drawPhasePlot(v: DbfsView, ctx: CanvasRenderingContext2D, L: Sco
       const k0 = Math.floor(k), k1 = Math.min(targetSamples - 1, k0 + 1), f = k - k0;
       r = v.histPhase[(startIdx + k0) % bufLen]! * (1 - f) + v.histPhase[(startIdx + k1) % bufLen]! * f;
     }
-    // silence has no phase: down at 0, so the solid fill is only where there is sound
+    // Silence has no phase: it shows 0°. Thus the solid fill shows only where there is sound.
     const lvl = v.histSum[(startIdx + Math.floor(k)) % bufLen]!;
     const deg = lvl <= SILENT_DB ? 0 : 180 - Math.acos(Math.max(-1, Math.min(1, r))) * 180 / Math.PI;
     const y = degToY(deg);
@@ -67,13 +72,13 @@ export function drawPhasePlot(v: DbfsView, ctx: CanvasRenderingContext2D, L: Sco
   ctx.strokeStyle = phaseCol;
   ctx.lineWidth = 1.4 * dpr;
   ctx.stroke();
-  // solid from 0 deg up to the trace, over the loudness (stacked, 2026-12-10)
+  // Solid from 0° up to the trace, on top of the loudness (stacked, 2026-12-10).
   ctx.lineTo(minX, yBot);
   ctx.lineTo(maxX, yBot);
   ctx.closePath();
   ctx.fillStyle = v.PAL.fillPhaseSolid ?? phaseCol;
   ctx.fill();
-  // the scale on top of the fill
+  // The scale on top of the fill.
   ctx.save();
   ctx.font = `bold ${Math.round(10 * dpr)}px ui-monospace, "SF Mono", monospace`;
   ctx.textAlign = 'right';

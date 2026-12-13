@@ -1,9 +1,13 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The badge and the hint of the scroll zoom on the lime line. They float on top of the graph.
+ *
+ * Why: the user must see the new capture length after a scroll. Used by: render.ts.
+ */
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 
-/* Lime line interactive scroll-zoom badge / hint (floats over the graph). */
-
+/** Draws a box with centred text. Why: the zoom badge and the hint use the same shape. */
 function drawBadge(ctx: CanvasRenderingContext2D, text: string, bX: number, bY: number, bW: number, bH: number,
                    fill: string, stroke: string, lineW: number, textCol: string): void {
   ctx.fillStyle = fill;
@@ -19,6 +23,7 @@ function drawBadge(ctx: CanvasRenderingContext2D, text: string, bX: number, bY: 
   ctx.fillText(text, bX + bW / 2, bY + bH / 2);
 }
 
+/** Draws the zoom badge for 1.9 s after a zoom, or the scroll hint while the pointer is on the lime line. Why: renderFrame draws it for each frame. */
 export function drawZoomOverlay(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout): void {
   const { dpr, padL, plotW, limeY } = L;
   if (v.zoomFeedbackTime && (performance.now() - v.zoomFeedbackTime < 1900)) {

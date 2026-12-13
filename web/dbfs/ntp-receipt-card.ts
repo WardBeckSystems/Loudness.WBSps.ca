@@ -1,11 +1,18 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The NTP receipt card on the scope: a hover shows it, a click pins it.
+ *
+ * Why: the card is a DOM element with its own state, separate from the canvas drawing (ntp-dots.ts).
+ * Used by: init-canvas.ts, pointer-input.ts.
+ */
 import type { DbfsView } from '../dbfs-view';
 import type { NtpReceipt } from '../../../src/time/ntp-types';
 import { ntpService } from '../../../src/time/ntp-service';
 
 /**
- * Controller for the Floating/Pinned NTP Receipt Card on the dBFS Scope Graph.
- * Renders the full cryptographic receipt, audit ledger, and atomic clock alignment proof.
+ * Controls the NTP receipt card on the scope (floating or pinned).
+ *
+ * Why: a click on a maple leaf must show the full receipt: the server, the offset, the four timestamps and the hash.
  */
 export class NtpReceiptCardController {
   private el: HTMLElement | null = null;
@@ -13,6 +20,7 @@ export class NtpReceiptCardController {
   private isPinned: boolean = false;
   private hideTimeout: any = null;
 
+  /** Makes the card element in the container (once) and connects its events. Why: initCanvas calls it once. */
   public init(container: HTMLElement): void {
     let card = container.querySelector('#dbfsNtpReceiptCard') as HTMLElement | null;
     if (!card) {
@@ -26,6 +34,7 @@ export class NtpReceiptCardController {
     this.bindEvents();
   }
 
+  /** Stops clicks in the card, and hides the card after the pointer leaves it. Why: the card must stay while the pointer is on it. */
   private bindEvents(): void {
     if (!this.el) return;
 
@@ -48,6 +57,7 @@ export class NtpReceiptCardController {
     });
   }
 
+  /** Shows the receipt beside the pointer, kept in the wrapper. Why: a hover on a maple leaf shows it. */
   public showReceipt(receipt: NtpReceipt, clientX: number, clientY: number, wrapperRect: DOMRect): void {
     if (this.hideTimeout) {
       clearTimeout(this.hideTimeout);
@@ -60,7 +70,7 @@ export class NtpReceiptCardController {
 
     this.el.style.display = 'block';
 
-    // Position card adjacent to pointer, bounded within the wrapper
+    // Put the card beside the pointer, in the wrapper.
     const cardW = 340;
     const cardH = 340;
     let left = clientX - wrapperRect.left + 16;
@@ -80,6 +90,7 @@ export class NtpReceiptCardController {
     this.el.style.top = `${Math.round(top)}px`;
   }
 
+  /** Hides the card. A pinned card hides only with force. Why: the close key forces it. */
   public hide(force: boolean = false): void {
     if (this.isPinned && !force) return;
     if (this.hideTimeout) clearTimeout(this.hideTimeout);
@@ -89,6 +100,7 @@ export class NtpReceiptCardController {
     this.isPinned = false;
   }
 
+  /** Hides the card after delayMs, if it is not pinned. Why: the pointer can move from the leaf to the card. */
   public hideWithDelay(delayMs: number = 200): void {
     if (this.isPinned) return;
     if (this.hideTimeout) clearTimeout(this.hideTimeout);
@@ -97,6 +109,7 @@ export class NtpReceiptCardController {
     }, delayMs);
   }
 
+  /** Pins the card of a receipt, or unpins it when it is already pinned. Why: a click on a maple leaf calls it. */
   public togglePin(receipt: NtpReceipt, clientX: number, clientY: number, wrapperRect: DOMRect): void {
     if (this.isPinned && this.currentReceipt?.id === receipt.id) {
       this.isPinned = false;
@@ -109,6 +122,7 @@ export class NtpReceiptCardController {
     }
   }
 
+  /** Writes the receipt into the card and connects its keys (close, pin, copy, sync, clock). Why: showReceipt and Sync Now call it. */
   private renderContent(r: NtpReceipt): void {
     if (!this.el) return;
 
@@ -191,7 +205,7 @@ export class NtpReceiptCardController {
       </div>
     `;
 
-    // Bind footer actions
+    // Connect the keys.
     const btnClose = this.el.querySelector('#btnCloseNtpReceipt');
     if (btnClose) {
       btnClose.addEventListener('click', () => {
@@ -240,4 +254,5 @@ export class NtpReceiptCardController {
   }
 }
 
+/** The one NTP receipt card of the scope. Why: init-canvas.ts and pointer-input.ts use the same card. */
 export const ntpReceiptCard = new NtpReceiptCardController();

@@ -1,13 +1,23 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The construction of the scope's DOM: the VU module, the SCALE and LOUDNESS frames, the canvases, and the
+ * connection of each control and input.
+ *
+ * Why: the DbfsView class holds only the state. This file builds the page once. Used by: dbfs-view.ts (initCanvas).
+ */
 import type { DbfsView } from '../dbfs-view';
 import { DBFS_TEMPLATE } from './template';
 import { panelHtml, vuSize, installKnobDefs, type Panel } from '../../../src/modules/insert-rack';
 
-/** The VU module left of the SCALE: the M466M / M467's vertical VU, its size (vuSize) */
+/** The width of the VU module at the left of the SCALE: the vertical VU of the M466M / M467. Why: vuSize gives the meter's size from it. */
 const VU_W = 40.64;
 const [VW, VH] = vuSize(VU_W);
-// two of them, LEFT and RIGHT (user, 2026-12-06: "I would like this ... to be 2 vertical meters", "Left and Right")
-// one module wide, the two side by side (user, 2026-12-06: "1 module wide")
+/**
+ * The panel of the VU module: two vertical meters, LEFT and RIGHT, side by side in one module.
+ *
+ * Why: the user asked for it (user, 2026-12-06: "I would like this ... to be 2 vertical meters", "Left and Right",
+ * "1 module wide").
+ */
 const DBFS_VU_PANEL: Panel = { w: VU_W, top: 128, bottom: 8, items: [
   { kind: 'vu', at: [VU_W / 4, 68], w: VW, h: VH, meter: 'vu_l' },
   { kind: 'vu', at: [(VU_W * 3) / 4, 68], w: VW, h: VH, meter: 'vu_r' },
@@ -21,15 +31,18 @@ import { ntpReceiptCard } from './ntp-receipt-card';
 import { watermarkCard } from './watermark-card';
 import { watermarkFeed } from '../../../src/app/watermark-feed';
 
-/* Build the scope DOM, cache elements, and wire every control and input handler. */
-
+/**
+ * Builds the scope's DOM, keeps its elements, and connects each control and input.
+ *
+ * Why: the constructor of DbfsView calls it once.
+ */
 export function initCanvas(v: DbfsView): void {
   if (!v.container) return;
   const container = v.container;
   installKnobDefs();
-  // modules (user, 2026-12-06: "the loudness analyzer should be modular now", "scale is a module", "and the rest is one
-  // big modules", "SCALE and to the left of it a vertical VU meter"): a VU module, the SCALE module and the LOUDNESS
-  // module; the scope's one canvas runs under the last two, their frames over it (css/components/dbfs-modules.css)
+  // Three modules: VU, SCALE and LOUDNESS (user, 2026-12-06: "the loudness analyzer should be modular now", "scale is
+  // a module", "and the rest is one big modules", "SCALE and to the left of it a vertical VU meter"). The scope's one
+  // canvas is below SCALE and LOUDNESS, and their frames are on top of it (dbfs-modules.css).
   container.innerHTML = `<section class="wbs-mod ir-mod dbfs-vu-mod" aria-label="VU">
       <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>VU</span></div>
       <div class="wbs-mod-grp ir-panel-grp">${panelHtml({ id: 'DBFSVU' }, DBFS_VU_PANEL, {})}</div>
@@ -49,18 +62,18 @@ export function initCanvas(v: DbfsView): void {
   v.graphDirty = true;
   v.renderFrameCount = 0;
 
-  // HUD Cached Elements + HUD Trace Toggle Checkboxes
+  // Keep the HUD elements and connect the HUD's trace checkboxes.
   queryHudElements(v, container);
   bindHudTraceToggles(v);
 
-  // Drawer Event Listeners
+  // Connect the drawer's capture controls.
   bindCaptureControls(v);
 
-  // Pro Options Handlers
+  // Connect the display options and the drawer's trace checkboxes.
   bindDisplayOptions(v);
   bindDrawerTraceToggles(v);
 
-  // Canvas Cursor, Hover Inspection & Lime Line Scroll Zoom
+  // Connect the cursor, the hover readout, the zoom on the lime line and the cards.
   const wrapper = container.querySelector<HTMLElement>('.dbfs-canvas-wrapper');
   if (wrapper) {
     bindPointerInput(v, wrapper);
@@ -71,14 +84,14 @@ export function initCanvas(v: DbfsView): void {
   }
 
   v.handleResize();
-  // the window's own resizes and zooms (a size change of the scope's box is the ResizeObserver's below): not the one
-  // the view switch dispatches, which measured the scope in every switch's frame (XTM#66)
+  // Only the window's own resizes and zooms. The ResizeObserver below sees a change of the scope's box. The resize
+  // event that the view switch sends is ignored, because it measured the scope at each switch (XTM#66).
   window.addEventListener('resize', (e) => { if (e.isTrusted) v.handleResize(); });
   if (window.ResizeObserver) {
     v.ro = new ResizeObserver(() => v.handleResize());
     v.ro.observe(v.container);
   }
 
-  // Initialize HUD docking state
+  // Set the HUD's dock state.
   v.setDocked(v.isDocked);
 }

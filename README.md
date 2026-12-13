@@ -1,18 +1,110 @@
 # Loudness.WBSps.ca
 
-The **loudness** meter of the Ward-Beck XTM: ITU-R BS.1770 K-weighting (the shelf and high-pass in `assembly/kweighting/`) and the momentary (400 ms) and short-term (3 s) LUFS integrators.
+The **loudness** meter of the Ward-Beck XTM. It holds:
 
-## Layout
+- The ITU-R BS.1770 K-weighting (a high shelf and a high pass) and the momentary (400 ms) and short-term (3 s) LUFS
+  integrators, in AssemblyScript (`assembly/`) and in JavaScript (`web/dsp/`).
+- The loudness scope of the XTM: a strip chart of the peak dBFS and the LUFS over time (`web/`).
 
-| | |
+The XTM shows the scope under **ANALYZERS → LOUDNESS**. The Tap has no loudness code: the browser measures LUFS.
+
+## Controls
+
+The tab has three modules: **VU**, **SCALE** and **LOUDNESS**.
+
+| Control | What it does |
 |---|---|
-| `web/` | the loudness tab: `dbfs-view.ts` and its parts in `dbfs/` (the scrolling level and LUFS graph, history, capture, HUD, minute markers, reference lines, the pyramid, palettes per theme), the scope settings (`settings/scope-options.ts`), its CSS (`dbfs-modules.css`, `hud.css`, `scope-toolbar.css`, `lufs-glow.css`); and `dsp/` (`k-weighting.ts`, `loudness.ts`), the JavaScript BS.1770 when the WASM is not loaded |
-| `assembly/` | AssemblyScript, compiled with the rest of the meter DSP into one WebAssembly module (`public/meter-dsp.wasm`) by [XTM.WBSps.ca](https://github.com/WardBeckSystems/XTM.WBSps.ca) (`npm run build:wasm`), where this repo is mounted as `Loudness.WBSps.ca/`. One function per file. |
+| VU (LEFT, RIGHT) | Two vertical VU meters, one module wide |
+| SCALE | The dBFS numbers (6 dB step, +6 … −60) with the industry hints in brackets: SUM MAX, PEAK, 0 VU, BROADCAST |
+| Graph | The traces: CH A (L), CH B (R), L + R, L − R, momentary M, short-term S, integrated I, and the phase band at the bottom |
+| Lime line (−18 dBFS) | Scroll on it to zoom the time (capture length 10 s … 5 min) |
+| Orange zone | The VU RANGE of the POD-22. It moves with the DR knob; its lines show while the DR is adjusted |
+| HUD | The values of each trace, LRA, MAX and CLIPS. Each checkbox turns its trace on or off. Drag it by its header. The dock key docks it |
+| NOW key | Opens the master clock |
+| Maple leaf | An NTP receipt. A hover shows it; a click pins the receipt card |
+| Green "N" | A Nielsen watermark that the Tap found. A hover shows it; a click pins its card |
 
-The engine's shared parts (buffers, sample rate, calibration, `processBlock`) stay in the XTM's `assembly/core/`.
+In the settings drawer:
 
-LUFS is measured only in the browser; the Tap has no loudness code of its own.
+| Control | What it does |
+|---|---|
+| LOG / SUPER LOG / LINEAR / SAMPLES | The time scale. SAMPLES shows the audio samples, triggered on a rising zero crossing of CH A |
+| Log warp | The beta of the log time scale |
+| Capture length | 10 s … 5 min (no analyzer keeps more than 5 minutes) |
+| Capture speed | 60 … 960 FPS of history |
+| CLEAR | Empties the history and resets the integrated loudness and the LRA |
+| Fade, 0 dBFS line, hover HUD, dock, cursor line, phase | Display options |
 
-Test procedure and link check: [TEST.md](TEST.md).
+## API
 
-Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
+The scope uses no Tap API of its own. It reads the XTM's meter frames, the NTP service, the BPM feed
+(`src/app/bpm-feed.ts`) and the watermark feed (`src/app/watermark-feed.ts`).
+
+## Files
+
+| File | Job |
+|---|---|
+| `assembly/constants.ts` | The LUFS windows and the LUFS scale |
+| `assembly/state.ts` | The mean squares of the LUFS integrators |
+| `assembly/integrateLoudness.ts` | Adds one block to the momentary and short-term integrators |
+| `assembly/powerToLufs.ts` | Changes a mean square to LUFS |
+| `assembly/resetLoudness.ts` | Resets the integrators |
+| `assembly/kweighting/constants.ts` | The design values of the K-weighting filters |
+| `assembly/kweighting/state.ts` | The filter coefficients and the filter state of each channel |
+| `assembly/kweighting/initBs1770Filters.ts` | Calculates the coefficients for a sample rate |
+| `assembly/kweighting/kShelfL.ts`, `kShelfR.ts` | K-weighting stage 1 (the high shelf), L and R |
+| `assembly/kweighting/kHighPassL.ts`, `kHighPassR.ts` | K-weighting stage 2 (the RLB high pass), L and R |
+| `web/dsp/k-weighting.ts` | The K-weighting filter in JavaScript |
+| `web/dsp/loudness.ts` | The LUFS integrators, the integrated loudness and the LRA in JavaScript |
+| `web/settings/scope-options.ts` | Connects the drawer's CLEAR, log warp and time scale to the view |
+| `web/dbfs-view.ts` | The `DbfsView` class: the state of the scope |
+| `web/dbfs/init-canvas.ts` | Builds the DOM and connects each control |
+| `web/dbfs/template.ts` | The scope's HTML and the HUD card |
+| `web/dbfs/history.ts` | The ring buffers: allocation, clear, push at the capture speed |
+| `web/dbfs/pyramid.ts` | The anti-shimmer pyramid of the history |
+| `web/dbfs/capture-steps.ts` | The steps of the capture length and speed |
+| `web/dbfs/saved-options.ts` | The trace and display options in localStorage |
+| `web/dbfs/view-settings.ts` | The setters: dock, beta, time scale, capture length, resize |
+| `web/dbfs/render.ts` | The render of one frame |
+| `web/dbfs/graph.ts` | The off-screen graph layer |
+| `web/dbfs/layout.ts` | The geometry of the plot |
+| `web/dbfs/grid-levels.ts` | The reference grid levels |
+| `web/dbfs/reference-lines.ts` | The reference lines and their labels |
+| `web/dbfs/loudness-zone.ts` | The orange loudness zone that follows the DR |
+| `web/dbfs/time-axis.ts` | The lower time axis |
+| `web/dbfs/time-modes.ts`, `time-mode-spec.ts` | The lookup and the type of a time scale |
+| `web/dbfs/time-mode-log.ts`, `time-mode-super-log.ts`, `time-mode-lin.ts`, `time-mode-samples.ts` | One time scale each |
+| `web/dbfs/trace-window.ts` | The samples that show and the age-to-x change |
+| `web/dbfs/trace-styles.ts` | The paints of the traces (solid or faded) |
+| `web/dbfs/traces.ts` | The order of the traces |
+| `web/dbfs/draw-curve.ts` | Draws one trace, one point for each pixel column |
+| `web/dbfs/phase-plot.ts` | The phase band over time |
+| `web/dbfs/sample-scope.ts` | The SAMPLES view |
+| `web/dbfs/live-levels.ts` | The live levels of a frame and the signal-loss record |
+| `web/dbfs/leading-edge.ts` | The cursor line and the leading dots |
+| `web/dbfs/zoom-overlay.ts` | The zoom badge and hint |
+| `web/dbfs/minute-markers.ts` | The minute lines and their sparkles |
+| `web/dbfs/sparkle.ts` | The sparkle shape |
+| `web/dbfs/ntp-dots.ts` | The NTP maple leaves |
+| `web/dbfs/ntp-receipt-card.ts` | The NTP receipt card |
+| `web/dbfs/watermark-marks.ts` | The Nielsen watermark markers |
+| `web/dbfs/watermark-card.ts` | The watermark card |
+| `web/dbfs/hud-readout.ts` | The HUD text and the signal-loss warning |
+| `web/dbfs/hud-toggles.ts` | The HUD elements and the trace checkboxes |
+| `web/dbfs/hud-drag.ts` | The drag of the HUD |
+| `web/dbfs/capture-controls.ts` | The drawer's capture controls |
+| `web/dbfs/display-options.ts` | The drawer's display options |
+| `web/dbfs/pointer-input.ts` | The pointer events of the canvas |
+| `web/dbfs/palette.ts`, `palette-*.ts` | The palette of each theme |
+| `web/*.css` | The styles: `dbfs-modules.css`, `hud.css`, `scope-toolbar.css`, `lufs-glow.css` |
+| `test/module-test.json` | The checks for `tools/module-test.mjs` (see [TEST.md](TEST.md)) |
+
+The XTM compiles `assembly/` with the rest of the meter DSP into one WebAssembly module (`public/meter-dsp.wasm`,
+`npm run build:wasm`). This repo is mounted in the XTM as `Loudness.WBSps.ca/`. The engine's shared parts (buffers,
+sample rate, calibration, `processBlock`) are in the XTM's `assembly/core/`. The JavaScript in `web/dsp/` runs when the
+WebAssembly module is not loaded.
+
+## Licence
+
+Licensed under the Apache License 2.0 (see LICENSE and NOTICE). © 2016 Tony Kuzub, contributor and maintainer
+(i@like.audio). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).

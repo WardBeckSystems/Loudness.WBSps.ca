@@ -1,11 +1,21 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The choice of the scope palette for the page's theme.
+ *
+ * Why: each theme has its own colours, and one function picks them. Used by: graph.ts and the other drawing files.
+ */
 import type { DbfsView } from '../dbfs-view';
 import { PAL_MC } from './palette-mccurdy';
 import { PAL_WBS_CA } from './palette-wbs-ca';
 import { PAL_MC_DARK } from './palette-mccurdy-dark';
 import { PAL_MXL } from './palette-mxl';
 
-/** Palette follows the page mode (Ward-Beck.ca = M600 cream aluminum, McCurdy = cream paper, McCurdy.ca = studio blue, MXL = its meters' blue). */
+/**
+ * Sets v.PAL for the page's theme and gives true for a light background.
+ *
+ * Ward-Beck.ca = M600 cream aluminium, McCurdy = cream paper, McCurdy.ca = studio blue, MXL = the blue of its meters.
+ * Why: the scope must look like part of the theme. The caller uses the light flag for the text colours.
+ */
 export function applyThemePalette(v: DbfsView): boolean {
   if (!v.PAL_DARK) v.PAL_DARK = { ...v.PAL };
 
@@ -15,18 +25,18 @@ export function applyThemePalette(v: DbfsView): boolean {
 
   if (isWbsCa) {
     v.PAL = { ...v.PAL_DARK, ...PAL_WBS_CA };
-    return true; // Light cream/champagne background
+    return true; // A light cream and champagne background.
   } else if (isMcLight) {
     v.PAL = { ...v.PAL_DARK, ...PAL_MC };
-    return true; // Light cream paper
+    return true; // Light cream paper.
   } else if (document.body.classList.contains('theme-mxl')) {
     v.PAL = { ...v.PAL_DARK, ...PAL_MXL };
-    return false; // the MXL meters' blue
+    return false; // The blue of the MXL meters.
   } else if (isMcDark) {
     v.PAL = { ...v.PAL_DARK, ...PAL_MC_DARK };
-    return false; // Studio blue background
+    return false; // A studio blue background.
   } else {
     v.PAL = v.PAL_DARK;
-    return false; // Dark mastering background
+    return false; // A dark mastering background.
   }
 }

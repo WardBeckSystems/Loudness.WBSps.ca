@@ -1,14 +1,20 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The text of the HUD, and the warning on the canvas after 10 s without a signal.
+ *
+ * Why: both show the current values in each frame. Used by: render.ts.
+ */
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 import type { LiveLevels } from './live-levels';
 import { timeModeSpec } from './time-modes';
 
-/* Floating hover HUD telemetry text and the on-canvas 10 s loss-of-signal warning. */
-
+/** Gives a level with one decimal, or '-INF' at −60 and below. Why: the HUD rows use one format. */
 const fmt = (x: number) => (x > -60 ? x.toFixed(1) : '-INF');
+/** Gives a level like fmt, with '+' above 0. Why: the sum and the difference can be above 0 dBFS. */
 const fmtSigned = (x: number) => (x > -60 ? (x > 0 ? '+' : '') + x.toFixed(1) : '-INF');
 
+/** Writes the newest values into the HUD rows, the time scale (or the signal-loss warning) and the clip count. Why: renderFrame calls it for each frame. */
 export function updateHudReadout(v: DbfsView, live: LiveLevels, bufLen: number): void {
   if (!v.hudChA) return;
   const last = (v.head - 1 + bufLen) % bufLen;
@@ -43,7 +49,7 @@ export function updateHudReadout(v: DbfsView, live: LiveLevels, bufLen: number):
   }
 }
 
-/** 10s Loss of Signal Warning on Scope Screen (flashing). */
+/** Draws the flashing warning on the scope after 10 s without a signal. Why: a lost signal must be easy to see. */
 export function drawSignalLossWarning(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, now: number): void {
   if (!v.hasSignalLost) return;
   const flashOn = Math.floor((now % 1200) / 600) === 0;

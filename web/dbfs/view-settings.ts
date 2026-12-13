@@ -1,13 +1,19 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The setters of the view: the HUD dock, the log-warp beta, the time scale, the capture length and the canvas size.
+ *
+ * Why: each setter changes the state and the controls that show it. Used by: dbfs-view.ts.
+ */
 import { computeLayout } from './layout';
 import type { DbfsView } from '../dbfs-view';
 import type { TimeScaleMode } from '../../../src/types/telemetry';
 
-/* View setters: HUD docking, log warp beta, time scale mode, capture length, canvas resize. */
-
+/** The icon of the dock key when the HUD is docked. Why: the key shows what a click does. */
 const ICON_UNDOCK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg>`;
+/** The icon of the dock key when the HUD floats. Why: see ICON_UNDOCK. */
 const ICON_DOCK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v10M17 7l-5 5-5-5M4 17h16M4 21h16"/></svg>`;
 
+/** Docks or floats the HUD, saves the choice and updates the dock key. Why: the dock key and the drawer checkbox call it. */
 export function setDocked(v: DbfsView, docked: boolean): void {
   v.isDocked = !!docked;
   try {
@@ -33,12 +39,14 @@ export function setDocked(v: DbfsView, docked: boolean): void {
   }
 }
 
+/** Sets the log warp (beta, min. 1). Why: the log-warp select changes how much room the recent history gets. */
 export function setBeta(v: DbfsView, b: number): void {
   v.beta = Math.max(1, b);
   v.logBetaDenom = Math.log(1 + v.beta);
   v.graphDirty = true;
 }
 
+/** Sets the time scale and updates its keys. SUPER LOG also sets beta to 60. Why: the time-scale keys and the select call it. */
 export function setTimeMode(v: DbfsView, mode: TimeScaleMode): void {
   v.timeMode = mode;
   v.graphDirty = true;
@@ -63,6 +71,7 @@ export function setTimeMode(v: DbfsView, mode: TimeScaleMode): void {
   }
 }
 
+/** Sets the capture length (1 s … the max.) and updates its slider and label. Why: the length slider and a saved config call it. */
 export function setCaptureLength(v: DbfsView, seconds: number): void {
   v.captureLength = Math.max(1, Math.min(v.maxCaptureSec || 300, seconds));
   const lengthVal = document.getElementById('scopeLengthVal');
@@ -72,6 +81,7 @@ export function setCaptureLength(v: DbfsView, seconds: number): void {
   v.graphDirty = true;
 }
 
+/** Sizes the canvases to the scope's box (max. 2 device pixels for each CSS pixel). Why: a resize must not stretch the graph. */
 export function handleResize(v: DbfsView): void {
   if (!v.canvas) return;
   if (!v.canvas || !v.canvas.parentElement) return;
@@ -93,6 +103,6 @@ export function handleResize(v: DbfsView): void {
     v.graphCtx = v.graphCanvas.getContext('2d', { alpha: true });
     v.graphDirty = true;
   }
-  // the SCALE module as wide as the scale's margin (dbfs-modules.css)
+  // Make the SCALE module as wide as the margin of the scale (dbfs-modules.css).
   if (v.w > 0) v.container?.style.setProperty('--dbfs-padl', `${computeLayout(v).padL / (v.dpr || 1)}px`);
 }

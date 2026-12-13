@@ -1,10 +1,14 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The lower time axis: the ticks and the time-of-day labels. Only the linear mode has vertical grid lines.
+ *
+ * Why: the axis is one drawing step of the graph layer. Used by: graph.ts.
+ */
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 import { timeModeSpec, isWarpedMode, formatTimeOfDay } from './time-modes';
 
-/* Bottom time axis: ticks + wall-clock labels, with vertical grid lines in linear mode only. */
-
+/** Draws the time axis of the current time scale. Why: drawGraph draws it under the traces. */
 export function drawTimeAxis(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, capSec: number, beta: number, logBetaDenom: number): void {
   const { dpr, padL, padT, plotW, plotH } = L;
   ctx.font = `${Math.round(10 * dpr)}px ui-monospace, "SF Mono", monospace`;
@@ -17,7 +21,7 @@ export function drawTimeAxis(v: DbfsView, ctx: CanvasRenderingContext2D, L: Scop
   ctx.strokeStyle = v.PAL.gridTime;
   ctx.lineWidth = 1 * dpr;
 
-  // Requirement 56: the log time also shows time of day, not "- minutes"
+  // Requirement 56: the log scale also shows the time of day, not "- minutes".
   const spec = timeModeSpec(v.timeMode);
   const timeSteps = spec.steps(capSec, formatTimeOfDay);
   const warped = isWarpedMode(v.timeMode);
@@ -32,7 +36,7 @@ export function drawTimeAxis(v: DbfsView, ctx: CanvasRenderingContext2D, L: Scop
       x = Math.round(padL + plotW * (1 - u));
     }
 
-    // Vertical grid lines: ONLY drawn in linear mode. NO vertical grid lines in log or super_log mode!
+    // Vertical grid lines: only in the linear mode. The log and super_log modes have none.
     if (spec.verticalGrid) {
       ctx.beginPath();
       ctx.moveTo(x, padT);
@@ -40,14 +44,14 @@ export function drawTimeAxis(v: DbfsView, ctx: CanvasRenderingContext2D, L: Scop
       ctx.stroke();
     }
 
-    // Bottom axis tick mark & time label
+    // The tick and the time label on the lower axis.
     ctx.beginPath();
     ctx.moveTo(x, padT + plotH);
     ctx.lineTo(x, padT + plotH + 4 * dpr);
     ctx.stroke();
 
-    // At ts.sec === 0 (the NOW time on the timeline), the interactive
-    // #btnTimelineNowTime badge is rendered directly above/beside this tick.
+    // At ts.sec === 0 (NOW on the timeline), the #btnTimelineNowTime badge shows at this tick.
+    // Thus the canvas draws no label there.
     if (ts.sec === 0) {
       return;
     }

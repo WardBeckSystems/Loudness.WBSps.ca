@@ -1,19 +1,29 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The Nielsen watermark markers along the top of the loudness scope: a green mark where the Tap found each one.
+ * A hover shows the code, and a click pins the card with each field (watermark-card.ts).
+ *
+ * Why: the user sees where in the programme each code is. Used by: render.ts, pointer-input.ts.
+ */
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 import { isWarpedMode } from './time-modes';
 import { watermarkFeed, type WatermarkDetection } from '../../../src/app/watermark-feed';
 
-/* Nielsen watermark markers along the top of the loudness scope: a green tick where each was
-   found; hover shows the code, a click pins the card with every field (watermark-card.ts). */
 
+
+/** A marker on the screen, for the hit test. Why: pointer-input.ts finds the marker below the pointer. */
 export interface VisibleWatermark { d: WatermarkDetection; x: number; y: number; radius: number }
 
+/** The markers drawn in the last frame. Why: watermarkHit tests against them. */
 const visible: VisibleWatermark[] = [];
+/** The detection below the pointer, or null. Why: the hovered marker is drawn brighter. */
 let hovered: WatermarkDetection | null = null;
 
+/** Sets the hovered detection. Why: pointer-input.ts calls it on each move. */
 export function setHoveredWatermark(d: WatermarkDetection | null): void { hovered = d; }
 
+/** Gives the marker at (x, y), or null. Why: pointer-input.ts shows or pins its card. */
 export function watermarkHit(x: number, y: number): VisibleWatermark | null {
   for (let i = visible.length - 1; i >= 0; i--) {
     const m = visible[i];
@@ -22,11 +32,13 @@ export function watermarkHit(x: number, y: number): VisibleWatermark | null {
   return null;
 }
 
+/** Gives the value of a CSS custom property of the page, or the fallback. Why: the marker uses the theme's green. */
 function token(name: string, fallback: string): string {
   const v = getComputedStyle(document.body).getPropertyValue(name).trim();
   return v || fallback;
 }
 
+/** Draws a line and an 'N' flag for each detection in the capture window. Why: renderFrame calls it for each frame. */
 export function drawWatermarkMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, nowMs: number): void {
   visible.length = 0;
   const capSec = v.getActiveSpanSec();
@@ -50,7 +62,7 @@ export function drawWatermarkMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L
     const hot = hovered === d;
 
     ctx.save();
-    // hairline down the plot: where in the loudness the code sits
+    // A thin line down the plot: where the code is in the loudness.
     ctx.strokeStyle = green;
     ctx.globalAlpha = hot ? 0.85 : 0.28;
     ctx.lineWidth = (hot ? 1.5 : 1) * dpr;
@@ -60,7 +72,7 @@ export function drawWatermarkMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L
     ctx.lineTo(x + 0.5, padT + plotH);
     ctx.stroke();
     ctx.setLineDash([]);
-    // the flag: a lit green "N"
+    // The flag: a lit green "N".
     ctx.globalAlpha = 1;
     ctx.shadowColor = green;
     ctx.shadowBlur = (hot ? 10 : 6) * dpr;

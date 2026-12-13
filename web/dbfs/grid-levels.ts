@@ -1,14 +1,24 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The levels of the horizontal reference grid (dBFS and the LUFS targets), and the levels that show.
+ *
+ * Why: the grid, the layout (the margin for the hints) and the scale use the same list.
+ * Used by: graph.ts, layout.ts, reference-lines.ts.
+ */
 import type { DbfsView } from '../dbfs-view';
 
-/* Horizontal reference grid levels (dBFS / LUFS targets) and which are active. */
-
+/** One grid level: its dB value, its colours and its label. Why: GRID_DBS is a list of them. */
 export interface GridLevel { db: number; lineCol: string; labelCol: string; bold: boolean; label: string }
 
-// ── Horizontal Reference Grid Lines: a standard 6 dB step, +6 to −60 (user, 2026-12-08: "this scale messes with things…
-// make it standard"; it ran +6 +3 0 −3 −4 −8 −12 −14 −16 −18 −20 −24 then every 4) ──
-// the references that fall on the step keep their colour: the sum's headroom, PEAK, 0 VU and BROADCAST
+/** Gives a plain grid level (grey, no hint); dim makes it darker. Why: most levels of the 6 dB step are plain. */
 const plain = (db: number, dim = false): GridLevel => ({ db, lineCol: dim ? 'rgba(71, 85, 105, 0.15)' : 'rgba(100, 116, 139, 0.18)', labelCol: dim ? '#475569' : '#64748b', bold: false, label: `${db} dBFS` });
+/**
+ * The grid levels: a standard 6 dB step, +6 … −60.
+ *
+ * Why: the user asked for it (user, 2026-12-08: "this scale messes with things… make it standard"). The old scale was
+ * +6 +3 0 −3 −4 −8 −12 −14 −16 −18 −20 −24, then a 4 dB step. The references on the step keep their colour: the
+ * sum's headroom, PEAK, 0 VU and BROADCAST.
+ */
 export const GRID_DBS: GridLevel[] = [
   { db: 6,   lineCol: 'rgba(239, 68, 68, 0.30)',   labelCol: '#ef4444', bold: true,  label: '+6 dBFS (SUM MAX)' },
   { db: 0,   lineCol: 'rgba(220, 38, 38, 0.34)',   labelCol: '#dc2626', bold: true,  label: '0 dBFS (PEAK)' },
@@ -19,13 +29,13 @@ export const GRID_DBS: GridLevel[] = [
   plain(-30), plain(-36), plain(-42, true), plain(-48, true), plain(-54, true), plain(-60, true),
 ];
 
-/** The industry hint of a level, in brackets: "(BROADCAST)", "(0 VU)" …; '' for a plain number */
+/** Gives the industry hint of a level in brackets ("(BROADCAST)", "(0 VU)" …), or '' for a plain number. Why: the scale shows it below the number. */
 export function hintOf(g: GridLevel): string {
   const m = /\(([^)]+)\)/.exec(g.label);
   return m ? `(${m[1]})` : '';
 }
 
-/** Requirement 8: 0 dBFS line only when show0DbfsLine; +3/+6 headroom only when Sum is enabled. */
+/** Gives the levels that show. The 0 dBFS line needs show0DbfsLine; the levels above 0 need the sum trace (requirement 8). Why: drawGraph draws only these. */
 export function activeGridDbs(v: DbfsView): GridLevel[] {
   return GRID_DBS.filter(g => {
     if (g.db === 0 && !v.show0DbfsLine) return false;

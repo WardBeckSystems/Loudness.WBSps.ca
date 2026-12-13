@@ -1,6 +1,12 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
-/* Ward-Beck Systems vintage M600 warm cream/champagne anodized palette overrides */
+/**
+ * The colours of the Ward-Beck.ca theme (the warm cream and champagne anodizing of the M600) that replace the dark
+ * palette's colours.
+ *
+ * Why: the scope follows the page's theme. Used by: palette.ts.
+ */
 
+/** The Ward-Beck.ca colours. Why: applyThemePalette puts them over the dark palette. */
 export const PAL_WBS_CA: Record<string, string> = {
   bg: '#dedcd4',
   fillLufsSolid: '#efc79c', fillPhaseSolid: '#d6c3ec',

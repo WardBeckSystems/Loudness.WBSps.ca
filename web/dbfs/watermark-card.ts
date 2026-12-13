@@ -1,17 +1,26 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The card of one Nielsen watermark on the loudness scope: each field of its code, as the Tap found it.
+ * A hover shows it, and a click pins it. It uses the styles of the NTP receipt card (ntp-receipt.css).
+ *
+ * Why: the card is a DOM element with its own state, separate from the markers (watermark-marks.ts).
+ * Used by: init-canvas.ts, pointer-input.ts.
+ */
 import { watermarkFeed, type WatermarkDetection } from '../../../src/app/watermark-feed';
 
-/* The card of one Nielsen watermark on the loudness scope: every field of its code, as the Tap
-   found it. Hover shows it, a click pins it. Styled with the NTP receipt card (ntp-receipt.css). */
 
+
+/** Escapes text for HTML. Why: the fields come from the Tap and go into innerHTML. */
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
+/** Controls the watermark card. Why: one object keeps the pin and the hide timer. */
 class WatermarkCard {
   private el: HTMLElement | null = null;
   private pinned = false;
   private shown: WatermarkDetection | null = null;
   private hideT: number | null = null;
 
+  /** Makes the card element in the container (once) and connects its events. Why: initCanvas calls it once. */
   init(container: HTMLElement): void {
     let card = container.querySelector('#dbfsWatermarkCard') as HTMLElement | null;
     if (!card) {
@@ -27,6 +36,7 @@ class WatermarkCard {
     card.addEventListener('pointerleave', () => { if (!this.pinned) this.hideLater(); });
   }
 
+  /** Shows the detection beside the pointer. Why: a hover on a marker shows it. */
   show(d: WatermarkDetection, clientX: number, clientY: number, wrap: DOMRect): void {
     if (!this.el) return;
     if (this.hideT) { clearTimeout(this.hideT); this.hideT = null; }
@@ -40,12 +50,14 @@ class WatermarkCard {
     this.el.style.top = `${Math.max(12, Math.round(clientY - wrap.top + 12))}px`;
   }
 
+  /** Pins the card of a detection, or hides it when it is already pinned. Why: a click on a marker calls it. */
   togglePin(d: WatermarkDetection, clientX: number, clientY: number, wrap: DOMRect): void {
     if (this.pinned && this.shown === d) { this.hide(true); return; }
     this.pinned = true;
     this.show(d, clientX, clientY, wrap);
   }
 
+  /** Hides the card. A pinned card hides only with force. Why: the close key forces it. */
   hide(force = false): void {
     if (this.pinned && !force) return;
     this.pinned = false;
@@ -53,12 +65,14 @@ class WatermarkCard {
     if (this.el) this.el.style.display = 'none';
   }
 
+  /** Hides the card after ms, if it is not pinned. Why: the pointer can move from the marker to the card. */
   hideLater(ms = 250): void {
     if (this.pinned) return;
     if (this.hideT) clearTimeout(this.hideT);
     this.hideT = window.setTimeout(() => this.hide(), ms);
   }
 
+  /** Writes the detection into the card and connects its close and copy keys. Why: show calls it for a new detection. */
   private render(d: WatermarkDetection): void {
     if (!this.el) return;
     const when = new Date(watermarkFeed.localMs(d));
@@ -89,4 +103,5 @@ class WatermarkCard {
   }
 }
 
+/** The one watermark card of the scope. Why: init-canvas.ts and pointer-input.ts use the same card. */
 export const watermarkCard = new WatermarkCard();

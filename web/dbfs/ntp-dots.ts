@@ -1,63 +1,20 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The NTP event markers on the timeline: a maple leaf at each NTP receipt, with a line and a badge on hover.
+ *
+ * Why: the user sees when the clock was synchronized, on the same time axis as the audio. Used by: render.ts,
+ * pointer-input.ts (through v.visibleNtpDots).
+ */
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 import type { VisibleNtpDot } from '../../../src/time/ntp-types';
 import { ntpService } from '../../../src/time/ntp-service';
 import { isWarpedMode } from './time-modes';
 
-/**
- * Draw a 4-pointed diamond star sparkle (✦) of precision clocking.
- * Used for atomic clocking glints, jitter dispersion scintillations,
- * and quantum time sync visualization.
- */
-export function drawSparkle(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  size: number,
-  opacity: number,
-  col: string,
-  rot: number = 0
-): void {
-  if (size <= 0.2 || opacity <= 0.01) return;
-  ctx.save();
-  ctx.translate(cx, cy);
-  if (rot !== 0) ctx.rotate(rot);
-  ctx.globalAlpha = Math.max(0, Math.min(1, opacity));
-  ctx.fillStyle = col;
+// drawSparkle moved to sparkle.ts. minute-markers.ts imports it from here.
+export { drawSparkle } from './sparkle';
 
-  // 4-pointed diamond star body
-  ctx.beginPath();
-  ctx.moveTo(0, -size);
-  ctx.quadraticCurveTo(0, 0, size, 0);
-  ctx.quadraticCurveTo(0, 0, 0, size);
-  ctx.quadraticCurveTo(0, 0, -size, 0);
-  ctx.quadraticCurveTo(0, 0, 0, -size);
-  ctx.closePath();
-  ctx.fill();
-
-  // Subtle cross-flare rays for bright sparkles
-  if (size >= 2.0 && opacity >= 0.4) {
-    ctx.strokeStyle = col;
-    ctx.lineWidth = Math.max(0.6, size * 0.14);
-    ctx.beginPath();
-    ctx.moveTo(0, -size * 1.4);
-    ctx.lineTo(0, size * 1.4);
-    ctx.moveTo(-size * 1.4, 0);
-    ctx.lineTo(size * 1.4, 0);
-    ctx.stroke();
-  }
-
-  // Brilliant starlight white core
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(0, 0, Math.max(0.6, size * 0.26), 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore();
-}
-
-// Canonical 11-point Canadian Maple Leaf vector path (centered at 0, 0, ~22x22 units)
+/** The path of the 11-point Canadian maple leaf (centre at 0, 0; approx. 22 × 22 units). Why: each NTP marker is this leaf. */
 const MAPLE_LEAF_PATH = new Path2D(`
   M 0 -11
   L 1.6 -6.8
@@ -86,9 +43,9 @@ const MAPLE_LEAF_PATH = new Path2D(`
 `);
 
 /**
- * Draw NTP Event Markers along the dBFS Scope Graph Timeline.
- * Renders purely as a traveling Canadian Maple Leaf (🍁) icon for authentic
- * Canadian broadcast time reference, free of distracting sparkles and clutter.
+ * Draws a maple leaf (🍁) on the timeline at each NTP receipt, and records each leaf for the hit test.
+ *
+ * Why: the NTP time is the Canadian broadcast time reference (NRC). The leaf shows when each sync occurred.
  */
 export function drawNtpDots(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, nowMs: number): void {
   const { dpr, padL, padT, plotW, plotH, maxX } = L;
@@ -97,7 +54,7 @@ export function drawNtpDots(v: DbfsView, ctx: CanvasRenderingContext2D, L: Scope
   const logBetaDenom = v.logBetaDenom || Math.log(1 + beta);
   const warped = isWarpedMode(v.timeMode);
 
-  // Clear visible dots cache for current frame
+  // Clear the list of visible dots for this frame.
   v.visibleNtpDots = [];
 
   const receipts = ntpService.getRecentReceipts(capSec * 1000);
@@ -111,7 +68,7 @@ export function drawNtpDots(v: DbfsView, ctx: CanvasRenderingContext2D, L: Scope
     const ageSec = (nowMs - receipt.timestamp) / 1000;
     if (ageSec < 0 || ageSec > capSec) continue;
 
-    // Calculate exact X screen position matching the scope time mode
+    // Calculate the x position for the time scale of the scope.
     const tau = Math.max(0, Math.min(1, ageSec / capSec));
     let x: number;
     if (!warped) {
@@ -125,7 +82,7 @@ export function drawNtpDots(v: DbfsView, ctx: CanvasRenderingContext2D, L: Scope
 
     const isHovered = (v.hoveredNtpReceipt?.id === receipt.id);
 
-    // Record for hit-testing in pointer-input
+    // Record the dot for the hit test in pointer-input.ts.
     const hitRadius = 16 * dpr;
     const dotRecord: VisibleNtpDot = {
       receipt,
@@ -138,7 +95,7 @@ export function drawNtpDots(v: DbfsView, ctx: CanvasRenderingContext2D, L: Scope
 
     ctx.save();
 
-    // 1. Vertical Event Hairline (shown only when hovered)
+    // 1. The vertical line of the event (only on hover).
     if (isHovered) {
       ctx.beginPath();
       ctx.setLineDash([3 * dpr, 3 * dpr]);
@@ -150,7 +107,7 @@ export function drawNtpDots(v: DbfsView, ctx: CanvasRenderingContext2D, L: Scope
       ctx.setLineDash([]);
     }
 
-    // 2. Traveling Canadian Maple Leaf (pure leaf, no sparkles or rings)
+    // 2. The maple leaf (no sparkles, no rings).
     ctx.save();
     ctx.translate(x, dotY);
     const leafScale = (isHovered ? 0.85 : 0.65) * dpr;
@@ -169,7 +126,7 @@ export function drawNtpDots(v: DbfsView, ctx: CanvasRenderingContext2D, L: Scope
     }
     ctx.restore();
 
-    // 3. Hover Tooltip Details Card
+    // 3. The badge with the details (only on hover).
     if (isHovered) {
       ctx.font = `bold ${Math.round(10.5 * dpr)}px ui-monospace, "SF Mono", monospace`;
       ctx.textAlign = 'center';

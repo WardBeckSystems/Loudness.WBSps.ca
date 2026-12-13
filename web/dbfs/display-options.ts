@@ -1,8 +1,13 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The display options in the settings drawer: the waveform fade, the 0 dBFS line, the hover HUD, the dock, the
+ * cursor line and the phase.
+ *
+ * Why: these controls change only the display, not the capture. Used by: init-canvas.ts.
+ */
 import type { DbfsView } from '../dbfs-view';
 
-/* Settings-drawer display options: waveform fade, 0 dBFS line, hover HUD, docking, cursor trace, phase. */
-
+/** Connects the fade checkbox and the fade slider; 100 % turns the fade off. Why: the two controls set the same state. */
 function bindFade(v: DbfsView): void {
   const chkEnableFade = document.getElementById('chkEnableFade') as HTMLInputElement | null;
   const chkEnableFadeLabel = document.getElementById('chkEnableFadeLabel');
@@ -51,6 +56,7 @@ function bindFade(v: DbfsView): void {
   updateFadeUI();
 }
 
+/** Connects each display option. Why: initCanvas calls it once. */
 export function bindDisplayOptions(v: DbfsView): void {
   bindFade(v);
 

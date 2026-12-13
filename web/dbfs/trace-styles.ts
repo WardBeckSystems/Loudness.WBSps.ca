@@ -1,11 +1,17 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The stroke and fill styles of each peak trace: the solid palette colours, or gradients that fade at the left
+ * edge (requirement 14).
+ *
+ * Why: the styles change only with the fade setting. Used by: graph.ts, traces.ts (the type).
+ */
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 
-/* Stroke / fill styles per peak trace: solid palette colours, or left-edge fade gradients (Req 14). */
-
+/** A canvas paint: a colour or a gradient. */
 type Paint = string | CanvasGradient;
 
+/** The paints of the four peak traces and the loudness fill. Why: drawTraces takes them in one object. */
 export interface TraceStyles {
   strokeA: Paint; fillA: Paint;
   strokeB: Paint; fillB: Paint;
@@ -15,6 +21,7 @@ export interface TraceStyles {
   doFade: boolean;
 }
 
+/** Gives a gradient from transparent (x0) to the colour rgb at alpha (x1). Why: the faded traces use it. */
 function fadeGrad(ctx: CanvasRenderingContext2D, x0: number, x1: number, rgb: string, alpha: string): CanvasGradient {
   const g = ctx.createLinearGradient(x0, 0, x1, 0);
   g.addColorStop(0, `rgba(${rgb}, 0)`);
@@ -22,9 +29,9 @@ function fadeGrad(ctx: CanvasRenderingContext2D, x0: number, x1: number, rgb: st
   return g;
 }
 
+/** Gives the paints of the traces for this frame. Why: drawGraph calls it before drawTraces. */
 export function computeTraceStyles(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout): TraceStyles {
-  // Dynamic Fade Distance (Requirement 14):
-  // If fade is shut off or slider is 100%, show everything without any fading
+  // The fade distance (requirement 14). When the fade is off or the slider is at 100 %, nothing fades.
   const doFade = v.enableFade && (v.hfFadeDistance < 100);
   const fillLufs = v.PAL.fillLufs;
 
@@ -47,7 +54,7 @@ export function computeTraceStyles(v: DbfsView, ctx: CanvasRenderingContext2D, L
     };
   }
 
-  // 100% Full View / Fade Shut-off - Solid colors across entire display
+  // 100 % or the fade is off: solid colours across the full display.
   return {
     strokeA: v.PAL.lineL, fillA: v.PAL.fillL,
     strokeB: v.PAL.lineR, fillB: v.PAL.fillR,

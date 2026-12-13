@@ -1,13 +1,18 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The geometry of the plot for one frame: the margins, the plot box, the change from dB to y, and the lime line
+ * (−18 dBFS).
+ *
+ * Why: each drawing file uses the same geometry. Used by: render.ts, view-settings.ts and the drawing files.
+ */
 import type { DbfsView } from '../dbfs-view';
-
-/* Plot geometry for one frame: margins, plot box, dB -> y mapping and the lime (-18 dBFS) line. */
 
 import { GRID_DBS, hintOf } from './grid-levels';
 
-/** characters in the longest hint, its brackets too */
+/** The number of characters in the longest hint, with its brackets. Why: the left margin must hold it. */
 const LONGEST_HINT = Math.max(...GRID_DBS.map((g) => hintOf(g).length));
 
+/** The geometry of one frame, in device pixels. Why: computeLayout gives it to each drawing step. */
 export interface ScopeLayout {
   W: number;
   H: number;
@@ -22,40 +27,45 @@ export interface ScopeLayout {
   limeY: number;
   bufLen: number;
   dbToY: (db: number) => number;
-  /** the scale's numbers, px (device): they grow with the scope, and the left margin with them */
+  /** The size of the scale's numbers, in device px. They grow with the scope, and the left margin grows with them. */
   scaleFont: number;
-  /** the industry hints under the numbers, "(BROADCAST)" … px (device) */
+  /** The size of the industry hints below the numbers ("(BROADCAST)" …), in device px. */
   hintFont: number;
 }
 
-// a really small phone (user, 2026-12-11: "when really really small on a phone the rack screws and module names should
-// disappear"): the tops and feet are gone (css/components/wbs-modules.css, same query), the plot takes their room
+/**
+ * The media query of a very small phone.
+ *
+ * Why: the user asked for it (user, 2026-12-11: "when really really small on a phone the rack screws and module names
+ * should disappear"). The tops and feet go (wbs-modules.css, the same query), and the plot takes their room.
+ */
 const TINY = typeof matchMedia === 'function' ? matchMedia('(pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 500px)') : null;
 
+/** Calculates the geometry of this frame. Why: render.ts and the drawing files call it once for each frame. */
 export function computeLayout(v: DbfsView): ScopeLayout {
   const W = v.w;
   const H = v.h;
   const dpr = v.dpr || 1;
 
   const padR = 28 * dpr;
-  // the scope is modules now (user, 2026-12-06: "the loudness analyzer should be modular now"): the plot clears each
-  // module's top (WBS · screw · model) and its foot (dbfs-modules.css)
+  // The scope is modules (user, 2026-12-06: "the loudness analyzer should be modular now"). The plot keeps clear of
+  // each module's top (WBS · screw · model) and its foot (dbfs-modules.css).
   const tiny = TINY?.matches ?? false;
   const padT = (18 + (tiny ? 0 : 22)) * dpr;
   const padB = (26 + (tiny ? 0 : 24)) * dpr;
-  // The scale is numbers only, as tall as a 4 dB step allows (10 … 30 px), and the left margin as wide as they need
-  // (user, 2026-12-05: "the scale and the text of the scale should become numbers and the legend key should grow
-  // with it as needed"): "-24" is three characters of a monospace about 0.62 em wide.
-  // half the size it was (user, 2026-12-05: "half the size of these")
+  // The scale has numbers only. The left margin is as wide as they need (user, 2026-12-05: "the scale and the text of
+  // the scale should become numbers and the legend key should grow with it as needed"). "-24" is three characters of
+  // a monospace font, each approx. 0.62 em wide. The size is half of the old size (user, 2026-12-05: "half the size
+  // of these").
   const scaleFont = Math.round(Math.max(7 * dpr, Math.min(15 * dpr, (H - padT - padB) / 16.5 * 0.35)));
-  // the industry hints back under their numbers, in brackets (user, 2026-12-05: "i miss the industry hints here. put
-  // them below in brackets"): smaller, and the margin as wide as the longest of them too
+  // The industry hints are below their numbers, in brackets (user, 2026-12-05: "i miss the industry hints here. put
+  // them below in brackets"). They are smaller. The margin is also as wide as the longest hint.
   const hintFont = Math.round(Math.max(6 * dpr, scaleFont * 0.5));
   const padL = Math.round(Math.max(scaleFont * 0.62 * 3, hintFont * 0.62 * LONGEST_HINT) + 22 * dpr);
   const plotW = Math.max(10, W - padL - padR);
   const plotH = Math.max(10, H - padT - padB);
 
-  // dB to Y mapping (-60 dBFS at bottom, up to +6.02 dBFS at top for true summed signals)
+  // The change from dB to y: −60 dBFS at the bottom, +6 dBFS at the top (for the sum of two signals).
   const minScaleDb = -60.0;
   const maxScaleDb = 6.0;
   const rangeScaleDb = maxScaleDb - minScaleDb; // 66 dB

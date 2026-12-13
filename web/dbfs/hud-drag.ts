@@ -1,8 +1,12 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The drag of the HUD card by its header, in the canvas wrapper.
+ *
+ * Why: the HUD can hide a part of the graph, so the user moves it. Used by: init-canvas.ts.
+ */
 import type { DbfsView } from '../dbfs-view';
 
-/* Allow dragging the HUD card by its header within the canvas wrapper. */
-
+/** Lets a pointer or a finger drag the HUD by its header, kept in the wrapper. Why: initCanvas calls it once. */
 export function bindHudDrag(v: DbfsView, container: HTMLElement): void {
   const hudHeader = container.querySelector('.hud-header');
   if (!(hudHeader && v.wrapper && v.hudEl)) return;

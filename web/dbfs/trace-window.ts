@@ -1,10 +1,15 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The range of samples that shows, and the change between an age and a screen x. Each trace uses them.
+ *
+ * Why: the traces, the phase plot and the hover readout must use the same x for the same sample.
+ * Used by: graph.ts, draw-curve.ts, phase-plot.ts, traces.ts.
+ */
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 import { isWarpedMode } from './time-modes';
 
-/* Visible rolling sample range and the age <-> screen-x mapping shared by every trace. */
-
+/** The samples that show in this frame and the values of the time warp. Why: each trace draws from the same window. */
 export interface TraceWindow {
   capSec: number;
   beta: number;
@@ -15,7 +20,7 @@ export interface TraceWindow {
   minX: number;
 }
 
-/** Returns null when fewer than 2 samples are visible (nothing to draw). */
+/** Gives the window of this frame, or null when fewer than 2 samples show (nothing to draw). Why: drawGraph needs it before the traces. */
 export function computeTraceWindow(v: DbfsView, L: ScopeLayout, capSec: number, beta: number, logBetaDenom: number): TraceWindow | null {
   const maxSpanSamples = Math.round(capSec * v.captureSpeed);
   const targetSamples = Math.min(v.count, maxSpanSamples);
@@ -34,7 +39,7 @@ export function computeTraceWindow(v: DbfsView, L: ScopeLayout, capSec: number, 
     }
   };
 
-  // Oldest visible sample position on screen
+  // The screen position of the oldest sample that shows.
   const oldestAgeSec = (targetSamples - 1) / v.captureSpeed;
   const oldestTau = Math.max(0, Math.min(1, oldestAgeSec / capSec));
   const minX = Math.round(ageToX(oldestTau));
@@ -42,7 +47,7 @@ export function computeTraceWindow(v: DbfsView, L: ScopeLayout, capSec: number, 
   return { capSec, beta, logBetaDenom, warped, targetSamples, startIdx, minX };
 }
 
-/** Sample position k (0 = oldest visible) at screen x, plus the warp coordinate u (0 in linear mode). */
+/** Gives the sample position k (0 = the oldest that shows) at screen x, and the warp coordinate u (0 in linear mode). Why: drawCurve samples one value for each pixel column. */
 export function kAtX(v: DbfsView, L: ScopeLayout, win: TraceWindow, x: number): [number, number] {
   const normX = Math.max(0, Math.min(1, (x - L.padL) / L.plotW));
   let tau;

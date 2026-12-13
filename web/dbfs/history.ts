@@ -1,10 +1,14 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The ring buffers of the scope's history: the allocation, the clear and the push of samples at the capture speed.
+ *
+ * Why: the history is the data of the scope. It is a separate file from the drawing (render.ts, draw-curve.ts).
+ * Used by: dbfs-view.ts.
+ */
 import type { DbfsView } from '../dbfs-view';
 import { pyrPush } from './pyramid';
 
-/* Rolling circular history buffers: allocation, clearing and the throttled sample push. */
-
-/** (Re)allocate every history ring buffer at size n (levels at -60, phase at +1). */
+/** Makes each history ring buffer again with n entries (levels at −60, phase at +1). Why: the constructor and resizeBuffer need empty buffers. */
 export function allocHistories(v: DbfsView, n: number): void {
   v.histL = new Float32Array(n).fill(-60);
   v.histR = new Float32Array(n).fill(-60);
@@ -20,6 +24,7 @@ export function allocHistories(v: DbfsView, n: number): void {
   v.histPhase = new Float32Array(n).fill(1.0);
 }
 
+/** Changes the size of the ring buffers and empties them. Why: a new capture speed or length needs a new size. */
 export function resizeBuffer(v: DbfsView, newSize: number): void {
   if (v.bufferSize === newSize) return;
   v.bufferSize = newSize;
@@ -31,6 +36,7 @@ export function resizeBuffer(v: DbfsView, newSize: number): void {
   v.graphDirty = true;
 }
 
+/** Empties the history, the envelopes, the maxima and the clip counts. Why: the scope's CLEAR starts the scope again. */
 export function clearHistory(v: DbfsView): void {
   v.head = 0;
   v.count = 0;
@@ -65,6 +71,12 @@ export function clearHistory(v: DbfsView): void {
   v.graphDirty = true;
 }
 
+/**
+ * Adds the current levels to the history at the capture speed, with a peak envelope on each trace.
+ *
+ * Why: the meters give one value for each frame. The scope records samples at its own speed (captureSpeed),
+ * so this function adds 0 … 24 samples for each call.
+ */
 export function pushSample(v: DbfsView, dbL: number, dbR: number, lufsM: number, lufsS: number, phase: number, dbSum: number, dbDiff: number, lufsI: number): void {
   const now = performance.now();
   if (!v.lastPushTime) {
@@ -91,7 +103,7 @@ export function pushSample(v: DbfsView, dbL: number, dbR: number, lufsM: number,
   const vI = isFinite(lufsI) ? Math.max(-60, Math.min(0, lufsI)) : -60;
   const vP = isFinite(phase) ? Math.max(-1, Math.min(1, phase)) : 1.0;
 
-  // Peak Envelope Follower with Instant Attack & Musical Release (~75 dB/sec):
+  // The peak envelope: an instant attack and a release of approx. 75 dB/s.
   const decay = 75 * sampleDt;
   const alphaNorm = 1.0 - Math.exp(-sampleDt / 0.400);
   const decayM = 30 * sampleDt;
@@ -103,13 +115,13 @@ export function pushSample(v: DbfsView, dbL: number, dbR: number, lufsM: number,
     v.envSum = (vSum >= v.envSum) ? vSum : Math.max(-60, v.envSum - decay);
     v.envDiff = (vDiff >= v.envDiff) ? vDiff : Math.max(-60, v.envDiff - decay);
 
-    // Time-Normalized Streams (Matching the 400ms ITU-R BS.1770 M Loudness window):
+    // The time-normalized traces. They use the 400 ms window of the BS.1770 momentary loudness.
     v.normL += alphaNorm * (v.envL - v.normL);
     v.normR += alphaNorm * (v.envR - v.normR);
     v.normSum += alphaNorm * (v.envSum - v.normSum);
     v.normDiff += alphaNorm * (v.envDiff - v.normDiff);
 
-    // Loudness Envelope Follower
+    // The envelope of the loudness traces.
     v.envLufsM = (v.envLufsM === undefined || v.count === 0) ? vM : ((vM >= v.envLufsM) ? vM : Math.max(-60, v.envLufsM - decayM));
     v.envLufsS = (v.envLufsS === undefined || v.count === 0) ? vS : ((vS >= v.envLufsS) ? vS : Math.max(-60, v.envLufsS - decayS));
 

@@ -1,9 +1,13 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The live levels of one telemetry frame, and the record of the signal for the warning after 10 s without a signal.
+ *
+ * Why: the push, the HUD and the warning use the same levels. Used by: render.ts, hud-readout.ts (the type).
+ */
 import type { DbfsView } from '../dbfs-view';
 import type { MeterFrameTelemetry } from '../../../src/types/telemetry';
 
-/* Live levels extracted from one telemetry frame, plus the 10 s loss-of-signal tracker. */
-
+/** The live levels of one frame: dBFS (−60 … 0) and LUFS, the LRA in LU, the phase correlation (−1 … +1). */
 export interface LiveLevels {
   liveL: number;
   liveR: number;
@@ -16,6 +20,7 @@ export interface LiveLevels {
   livePhase: number;
 }
 
+/** Gets the live levels from a telemetry frame. It calculates the sum and the difference when the frame has none. Why: renderFrame pushes them into the history. */
 export function extractLiveLevels(levels: MeterFrameTelemetry): LiveLevels {
   const dbfs = levels.dbfs || [-60, -60, -60, -60];
   const liveL = isFinite(dbfs[0]) ? Math.max(-60, dbfs[0]) : -60;
@@ -53,7 +58,7 @@ export function extractLiveLevels(levels: MeterFrameTelemetry): LiveLevels {
   return { liveL, liveR, liveSum, liveDiff, liveLufsM, liveLufsS, liveLufsI, liveLra, livePhase };
 }
 
-/** Track signal presence for the 10-second loss of signal warning. */
+/** Records if a signal is present. After 10 s without a signal, it sets hasSignalLost. Why: drawSignalLossWarning shows the warning. */
 export function trackSignal(v: DbfsView, levels: MeterFrameTelemetry, live: LiveLevels, now: number): void {
   const hasSignal = levels && (
     levels.hasAudio ||

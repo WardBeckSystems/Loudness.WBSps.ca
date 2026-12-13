@@ -1,19 +1,23 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The SAMPLES time scale: the audio samples (amplitude −1 … +1). The newest window starts at a rising zero crossing
+ * of Ch A, so that a steady tone stands still. Each sample is a stem and a dot when there is room, else a line.
+ *
+ * Why: the user can see the waveform of a tone, not only its level. Used by: render.ts.
+ */
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 import { applyThemePalette } from './palette';
 import { readSampleTap, TAP_SIZE } from '../../../src/views/dbfs/sample-tap';
 
-/* SAMPLES time scale: the individual audio samples (amplitude -1..+1), newest window
- * triggered on a rising zero crossing of Ch A so steady tones stand still. Each sample
- * is a stem + dot when there is room, otherwise a connected trace. */
-
+/** The amplitude grid lines and their dBFS labels. Why: the sample scope shows the amplitude, so the grid gives the dBFS. */
 const AMP_LINES = [
   { a: 1.0, label: '0 dBFS' },
   { a: 0.5012, label: '-6 dBFS' },
   { a: 0.1259, label: '-18 dBFS' },
 ];
 
+/** Draws the SAMPLES view from the sample tap, or NO AUDIO. Why: renderFrame calls it in the 'samples' mode in place of the graph. */
 export function drawSampleScope(v: DbfsView, L: ScopeLayout): void {
   const ctx = v.ctx;
   if (!ctx) return;
@@ -28,7 +32,7 @@ export function drawSampleScope(v: DbfsView, L: ScopeLayout): void {
   const half = L.plotH / 2 - 2 * dpr;
   const ampToY = (a: number) => midY - Math.max(-1.05, Math.min(1.05, a)) * half;
 
-  // Amplitude grid (labelled in dBFS on the left)
+  // The amplitude grid (with dBFS labels at the left).
   ctx.font = `${10 * dpr}px monospace`;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
@@ -62,11 +66,11 @@ export function drawSampleScope(v: DbfsView, L: ScopeLayout): void {
     return;
   }
 
-  // Window: as many samples as fit at >= 5 px each (power of two, 32 .. TAP_SIZE/2)
+  // The window: as many samples as fit at min. 5 px each (a power of two, 32 … TAP_SIZE/2).
   let n = 32;
   while (n * 2 <= TAP_SIZE / 2 && L.plotW / (n * 2) >= 5 * dpr) n *= 2;
 
-  // Trigger: last rising zero crossing of Ch A that still leaves n samples after it
+  // The trigger: the last rising zero crossing of Ch A that has n samples after it.
   const { l, r, rate } = tapData;
   let start = TAP_SIZE - n;
   for (let i = TAP_SIZE - n; i > 0; i--) {
@@ -75,7 +79,7 @@ export function drawSampleScope(v: DbfsView, L: ScopeLayout): void {
   const dx = L.plotW / (n - 1);
   const xOf = (i: number) => L.padL + i * dx;
 
-  // Time grid: 8 divisions, labelled in samples and ms
+  // The time grid: 8 divisions, with labels in samples and in ms.
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   for (let d = 0; d <= 8; d++) {
@@ -120,7 +124,7 @@ export function drawSampleScope(v: DbfsView, L: ScopeLayout): void {
       ctx.stroke();
     }
   };
-  // Offset Ch B by a third of a sample so coincident L/R samples stay visible
+  // Move Ch B by a third of a sample, so that L and R samples at the same value both show.
   drawCh(r, P.lineR, stems ? dx / 3 : 0);
   drawCh(l, P.lineL, 0);
 }

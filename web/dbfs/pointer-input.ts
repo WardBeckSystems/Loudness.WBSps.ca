@@ -1,4 +1,10 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The pointer input of the canvas: the cursor, the hover readout, the cards of the NTP dots and the watermark marks,
+ * and the scroll zoom on the lime line (the −18 dBFS / 0 VU reference).
+ *
+ * Why: one file owns the canvas's pointer events, so that two handlers do not fight. Used by: init-canvas.ts.
+ */
 import type { DbfsView } from '../dbfs-view';
 import type { VisibleNtpDot } from '../../../src/time/ntp-types';
 import { CAPTURE_STEPS } from './capture-steps';
@@ -7,20 +13,18 @@ import { ntpReceiptCard } from './ntp-receipt-card';
 import { watermarkHit, setHoveredWatermark } from './watermark-marks';
 import { watermarkCard } from './watermark-card';
 
-/* Canvas cursor, hover inspection & lime line (-18 dBFS 0 VU reference) scroll zoom. */
-
-/** Device-pixel pointer position and whether it lies within `tol` CSS px of the lime line. */
+/** Gives the pointer position in device px, and true when it is max. `tol` CSS px from the lime line. Why: the hover and the scroll zoom use the lime line. */
 function limeHit(v: DbfsView, wrapper: HTMLElement, e: any, tol: number): { x: number; y: number; over: boolean } {
   const rect = wrapper.getBoundingClientRect();
   const dpr = v.dpr || 1;
   const x = (e.clientX - rect.left) * dpr;
   const y = (e.clientY - rect.top) * dpr;
-  const { padL, plotW, limeY } = computeLayout(v); // the plot's own geometry (its margin follows the scale)
+  const { padL, plotW, limeY } = computeLayout(v); // The plot's own geometry (its margin follows the scale).
   const over = Math.abs(y - limeY) <= tol * dpr && x >= (padL - 40 * dpr) && x <= (padL + plotW + 20 * dpr);
   return { x, y, over };
 }
 
-/** Check if pointer is over the bottom time axis (e.g. current time tick mark) */
+/** Gives true when the pointer is on the lower time axis (for example the tick of the current time). Why: a click there opens the clock. */
 function timeAxisHit(v: DbfsView, wrapper: HTMLElement, e: any): boolean {
   const rect = wrapper.getBoundingClientRect();
   const dpr = v.dpr || 1;
@@ -31,7 +35,7 @@ function timeAxisHit(v: DbfsView, wrapper: HTMLElement, e: any): boolean {
   return y >= (padT + plotH - 6 * dpr);
 }
 
-/** Check if pointer is over an NTP event dot on the graph */
+/** Gives the NTP dot below the pointer, or null. Why: a hover shows its receipt, and a click pins it. */
 function ntpDotHit(v: DbfsView, x: number, y: number): VisibleNtpDot | null {
   if (!v.visibleNtpDots || v.visibleNtpDots.length === 0) return null;
   for (let i = v.visibleNtpDots.length - 1; i >= 0; i--) {
@@ -44,6 +48,7 @@ function ntpDotHit(v: DbfsView, x: number, y: number): VisibleNtpDot | null {
   return null;
 }
 
+/** Connects the pointer move, click, leave and wheel events of the canvas wrapper. Why: initCanvas calls it once. */
 export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
   wrapper.addEventListener('pointermove', (e: any) => {
     const { x, y, over: overLime } = limeHit(v, wrapper, e, 32);
@@ -128,7 +133,7 @@ export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
     }
   });
 
-  // Using the scroll wheel when over the lime line zooms the time scale in and out
+  // The scroll wheel on the lime line zooms the time scale in and out.
   wrapper.addEventListener('wheel', (e: any) => {
     const { over: overLime } = limeHit(v, wrapper, e, 35);
     if (!overLime) return;
@@ -139,10 +144,10 @@ export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
     let nextIdx = curIdx;
 
     if (e.deltaY < 0) {
-      // Scroll UP: Zoom IN (shorter timeframe)
+      // Scroll up: zoom in (a shorter time).
       nextIdx = Math.max(0, curIdx - 1);
     } else if (e.deltaY > 0) {
-      // Scroll DOWN: Zoom OUT (longer timeframe)
+      // Scroll down: zoom out (a longer time).
       nextIdx = Math.min(CAPTURE_STEPS.length - 1, curIdx + 1);
     }
 
