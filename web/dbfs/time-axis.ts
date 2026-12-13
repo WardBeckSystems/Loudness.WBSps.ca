@@ -60,3 +60,15 @@ export function drawTimeAxis(v: DbfsView, ctx: CanvasRenderingContext2D, L: Scop
     ctx.fillText(ts.label, x, padT + plotH + TIME_LABEL_GAP_PX * dpr);
   });
 }
+
+/**
+ * Gives a key of what drawTimeAxis would draw now: the mode, the span and each label.
+ *
+ * Why: the GPU path draws the axis on a cached layer (gl-traces.ts glUnder) only when the key changes.
+ */
+export function timeAxisKey(v: DbfsView, capSec: number, beta: number, logBetaDenom: number): string {
+  const steps = timeModeSpec(v.timeMode).steps(capSec, formatTimeOfDay);
+  let k = `${v.timeMode}|${capSec}|${beta}|${logBetaDenom}`;
+  for (const ts of steps) k += `|${ts.sec}:${ts.label}`;
+  return k;
+}

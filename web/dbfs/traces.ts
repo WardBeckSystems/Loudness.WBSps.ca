@@ -9,12 +9,17 @@ import type { ScopeLayout } from './layout';
 import type { TraceWindow } from './trace-window';
 import type { TraceStyles } from './trace-styles';
 import { drawCurve } from './draw-curve';
+import { glCurve, type GlScope } from './gl-traces';
 
-/** Draws each trace that is on, from the back to the front. Why: drawGraph calls it once for each graph frame. */
-export function drawTraces(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, win: TraceWindow, s: TraceStyles, mc: boolean): void {
+/**
+ * Draws each trace that is on, from the back to the front: on the GPU when gl is given (gl-traces.ts, XTM.WBSps.ca#113),
+ * else on the 2D context. Why: drawGraph calls it once for each graph frame.
+ */
+export function drawTraces(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, win: TraceWindow, s: TraceStyles, mc: boolean, gl: GlScope | null = null): void {
   const curve = (hist: Float32Array, stroke: string | CanvasGradient | null, fill: string | CanvasGradient | null,
                  lineW: number, doFill: boolean = true, fade: boolean = false, histNorm: Float32Array | null = null) =>
-    drawCurve(v, ctx, L, win, hist, stroke, fill, lineW, doFill, fade, histNorm);
+    gl ? glCurve(gl, v, L, win, hist, stroke, fill, lineW, doFill, histNorm)
+       : drawCurve(v, ctx, L, win, hist, stroke, fill, lineW, doFill, fade, histNorm);
 
   // 0. The loudness, solid to the floor, at the back. The levels and the phase are on top of it (user, 2026-12-10:
   //    "make the phases solid and the loudness solid all the way to zero … they should stack on top of one another").

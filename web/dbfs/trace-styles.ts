@@ -21,11 +21,21 @@ export interface TraceStyles {
   doFade: boolean;
 }
 
+/** What a fade gradient is made of: the colour 'r, g, b', its alpha at x1, and the fade from x0 (transparent) to x1. */
+export interface FadeInfo { rgb: string; alpha: number; x0: number; x1: number }
+/**
+ * The parts of each fade gradient that fadeGrad made.
+ *
+ * Why: a CanvasGradient cannot be read back, and the WebGL path (gl-traces.ts) draws the same fade in alpha steps.
+ */
+export const fadeInfo = new WeakMap<CanvasGradient, FadeInfo>();
+
 /** Gives a gradient from transparent (x0) to the colour rgb at alpha (x1). Why: the faded traces use it. */
 function fadeGrad(ctx: CanvasRenderingContext2D, x0: number, x1: number, rgb: string, alpha: string): CanvasGradient {
   const g = ctx.createLinearGradient(x0, 0, x1, 0);
   g.addColorStop(0, `rgba(${rgb}, 0)`);
   g.addColorStop(1, `rgba(${rgb}, ${alpha})`);
+  fadeInfo.set(g, { rgb, alpha: Number(alpha), x0, x1 });
   return g;
 }
 

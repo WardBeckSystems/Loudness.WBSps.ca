@@ -81,7 +81,7 @@ export function renderFrame(v: DbfsView, _model: XtmModel, levels: MeterFrameTel
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
   ctx.setLineDash([]);
-  ctx.shadowBlur = 0;
+  // No shadow to reset: only the cached layers' builders blur (layer-cache.ts, XTM.WBSps.ca#113).
   drawMinuteMarkers(v, ctx, L, Date.now());
   drawZoomOverlay(v, ctx, L);
   drawCursorTrace(v, ctx, L);

@@ -9,6 +9,7 @@ import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 import { isWarpedMode } from './time-modes';
 import { watermarkFeed, type WatermarkDetection } from '../../../src/app/watermark-feed';
+import { cachedLayer } from './layer-cache';
 
 
 
@@ -36,6 +37,36 @@ export function watermarkHit(x: number, y: number): VisibleWatermark | null {
 function token(name: string, fallback: string): string {
   const v = getComputedStyle(document.body).getPropertyValue(name).trim();
   return v || fallback;
+}
+
+/** The owner of the cached flags. */
+const flagOwner = {};
+
+/**
+ * Gives the flag of a marker (normal or hovered) on a small canvas centred on the flag's middle, with room for its glow.
+ *
+ * Why: drawWatermarkMarks copies it; buildFlag draws it again only when the pixel ratio or the theme's green changes.
+ */
+function flagSprite(dpr: number, green: string, hot: boolean): HTMLCanvasElement | null {
+  const s = (hot ? 7 : 6) * dpr, blur = (hot ? 10 : 6) * dpr;
+  const half = Math.ceil(s + blur * 2);
+  return cachedLayer(flagOwner, hot ? 'hot' : 'flag', `${dpr}|${green}`, 2 * half, 2 * half, (c) => buildFlag(c, half, s, blur, dpr, green));
+}
+
+/** Draws one flag, its glow and its 'N' around (half, half) on the cached canvas. Why: flagSprite caches it. */
+function buildFlag(ctx: CanvasRenderingContext2D, half: number, s: number, blur: number, dpr: number, green: string): void {
+  ctx.shadowColor = green;
+  ctx.shadowBlur = blur;
+  ctx.fillStyle = green;
+  ctx.beginPath();
+  ctx.roundRect(half - s, half - s, 2 * s, 2 * s, 2 * dpr);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#04140a';
+  ctx.font = `bold ${Math.round(9 * dpr)}px ui-monospace, "SF Mono", monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('N', half, half + 0.5 * dpr);
 }
 
 /** Draws a line and an 'N' flag for each detection in the capture window. Why: renderFrame calls it for each frame. */
@@ -72,21 +103,11 @@ export function drawWatermarkMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L
     ctx.lineTo(x + 0.5, padT + plotH);
     ctx.stroke();
     ctx.setLineDash([]);
-    // The flag: a lit green "N".
+    // The flag: a lit green "N", drawn once with its glow (cached) and copied. Why: XTM.WBSps.ca#113: no shadowBlur
+    // in each frame.
     ctx.globalAlpha = 1;
-    ctx.shadowColor = green;
-    ctx.shadowBlur = (hot ? 10 : 6) * dpr;
-    ctx.fillStyle = green;
-    const s = (hot ? 7 : 6) * dpr;
-    ctx.beginPath();
-    ctx.roundRect(x - s, y - s, 2 * s, 2 * s, 2 * dpr);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = '#04140a';
-    ctx.font = `bold ${Math.round(9 * dpr)}px ui-monospace, "SF Mono", monospace`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('N', x, y + 0.5 * dpr);
+    const flag = flagSprite(dpr, green, hot);
+    if (flag) ctx.drawImage(flag, x - flag.width / 2, y - flag.height / 2);
     ctx.restore();
   }
 }

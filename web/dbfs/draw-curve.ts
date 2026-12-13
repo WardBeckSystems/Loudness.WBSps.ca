@@ -10,22 +10,20 @@ import { type TraceWindow, kAtX } from './trace-window';
 import { pyrSample } from './pyramid';
 
 /**
- * Draws one history trace, one point for each fixed pixel column.
+ * Samples one history trace: one y for each fixed pixel column, from maxX (c = 0) to the left (c = numCols).
+ * Writes the ys into out (grown when short) and gives it; the column count is maxX - minX + 1.
  *
  * Why: points at fixed columns do not move sideways as the graph scrolls. Squeezed columns use the pyramid, so
- * they do not shimmer. Optional: a fill to the floor, and a blend into the time-normalized trace (histNorm).
+ * they do not shimmer. The 2D path (drawCurve) and the WebGL path (gl-traces.ts) draw the same points.
+ * Optional: a blend into the time-normalized trace (histNorm).
  */
-export function drawCurve(
-  v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, win: TraceWindow,
-  hist: Float32Array, strokeCol: string | CanvasGradient | null, fillCol: string | CanvasGradient | null,
-  lineW: number, doFill: boolean = true, _fadeChannels: boolean = false, histNorm: Float32Array | null = null
-): void {
-  const { dpr, padL, padT, plotW, plotH, maxX, bufLen, dbToY } = L;
+export function sampleCurve(
+  v: DbfsView, L: ScopeLayout, win: TraceWindow, hist: Float32Array, histNorm: Float32Array | null, out: Float32Array
+): Float32Array {
+  const { padL, plotW, maxX, bufLen, dbToY } = L;
   const { minX, targetSamples, startIdx, capSec } = win;
-  ctx.beginPath();
-  if (minX >= maxX) return;
-
   const numCols = maxX - minX;
+  if (out.length < numCols + 1) out = new Float32Array(numCols + 1);
 
   // One point for each fixed pixel column, with linear interpolation between samples.
   // The points do not drift sideways, and there is no aliasing from decimation.
@@ -81,12 +79,33 @@ export function drawCurve(
       }
     }
 
-    if (c === 0) {
-      ctx.moveTo(px, dbToY(val));
-    } else {
-      ctx.lineTo(px, dbToY(val));
-    }
+    out[c] = dbToY(val);
   }
+  return out;
+}
+
+/** The ys of the 2D path, kept between frames. Why: no new array in each frame. */
+let ys2d: Float32Array = new Float32Array(2048);
+
+/**
+ * Draws one history trace on a 2D context, one point for each fixed pixel column (sampleCurve), with an optional
+ * fill to the floor.
+ *
+ * Why: the 2D path, when WebGL2 on a GPU is not there (GlBatch.on gives null) or its context is lost.
+ */
+export function drawCurve(
+  v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, win: TraceWindow,
+  hist: Float32Array, strokeCol: string | CanvasGradient | null, fillCol: string | CanvasGradient | null,
+  lineW: number, doFill: boolean = true, _fadeChannels: boolean = false, histNorm: Float32Array | null = null
+): void {
+  const { dpr, padT, plotH, maxX } = L;
+  const { minX } = win;
+  ctx.beginPath();
+  if (minX >= maxX) return;
+  const numCols = maxX - minX;
+  ys2d = sampleCurve(v, L, win, hist, histNorm, ys2d);
+  ctx.moveTo(maxX, ys2d[0]!);
+  for (let c = 1; c <= numCols; c++) ctx.lineTo(maxX - c, ys2d[c]!);
 
   if (strokeCol) {
     ctx.strokeStyle = strokeCol;

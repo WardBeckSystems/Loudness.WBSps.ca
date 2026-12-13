@@ -6,6 +6,7 @@
  * the reference grid. Used by: reference-lines.ts (re-export for graph.ts).
  */
 import type { ScopeLayout } from './layout';
+import { cachedLayer } from './layer-cache';
 
 /**
  * The height of the orange zone, in dB: the VU RANGE of the POD-22, from PR (−42) to 0 VU.
@@ -36,6 +37,37 @@ if (typeof document !== 'undefined') {
     if ((e.target as Element)?.closest?.('#instrument-knob') && !(e.relatedTarget as Element | null)?.closest?.('#instrument-knob')) drHover = false;
   });
 }
+/** The owner of the cached threshold lines. */
+const zoneOwner = {};
+
+/**
+ * Draws the threshold lines with their glows on the cached layer, at full strength: the orange pair and the red 0 VU.
+ *
+ * Why: the orange pair moves with the DR: PR at the bottom, 0 VU + 3 dB headroom at the top (max. 0 dBFS). A third
+ * line, red, at 0 VU while the meter range moves (user, 2026-12-05: "in the orange lines being adjusted there should be
+ * a red line indicating zero … a third temporary line for 0VU … where the 0VU would fall when the meter range is
+ * moved"). It lights and fades with the orange pair.
+ */
+function buildThresholdLines(ctx: CanvasRenderingContext2D, L: ScopeLayout, yHi: number, yLo: number, yz: number): void {
+  ctx.strokeStyle = 'rgba(249, 115, 22, 0.900)';
+  ctx.shadowColor = 'rgba(249, 115, 22, 0.800)';
+  ctx.shadowBlur = 8 * L.dpr;
+  ctx.lineWidth = 1.5 * L.dpr;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  for (const yy of [yHi, yLo]) {
+    ctx.moveTo(L.padL, yy);
+    ctx.lineTo(L.padL + L.plotW, yy);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(239, 68, 68, 0.950)';
+  ctx.shadowColor = 'rgba(239, 68, 68, 0.800)';
+  ctx.beginPath();
+  ctx.moveTo(L.padL, yz);
+  ctx.lineTo(L.padL + L.plotW, yz);
+  ctx.stroke();
+}
+
 /** Draws the orange zone, and its threshold lines while the DR is adjusted. Why: drawGraph draws it under the grid. */
 export function drawLoudnessZone(ctx: CanvasRenderingContext2D, L: ScopeLayout, mc: boolean): void {
   const top = zeroVuDbfs();
@@ -51,29 +83,14 @@ export function drawLoudnessZone(ctx: CanvasRenderingContext2D, L: ScopeLayout, 
   if (drHover) touchedAt = now;
   const a = Math.min(1, Math.max(0, 1 - (now - touchedAt - HOLD_MS) / FADE_MS));
   if (a > 0) {
-    ctx.strokeStyle = `rgba(249, 115, 22, ${(0.9 * a).toFixed(3)})`;
-    ctx.shadowColor = `rgba(249, 115, 22, ${(0.8 * a).toFixed(3)})`;
-    ctx.shadowBlur = 8 * L.dpr;
-    ctx.lineWidth = 1.5 * L.dpr;
-    ctx.setLineDash([]);
-    ctx.beginPath();
-    // The orange pair moves with the DR: PR at the bottom, 0 VU + 3 dB headroom at the top (max. 0 dBFS).
-    for (const y of [L.dbToY(Math.min(0, top + HEADROOM_DB)), zBot]) {
-      const yy = Math.round(y) + 0.5;
-      ctx.moveTo(L.padL, yy);
-      ctx.lineTo(L.padL + L.plotW, yy);
-    }
-    ctx.stroke();
-    // A third line, red, at 0 VU while the meter range moves (user, 2026-12-05: "in the orange lines being adjusted
-    // there should be a red line indicating zero … a third temporary line for 0VU … where the 0VU would fall when the
-    // meter range is moved"). It lights and fades with the orange pair.
+    // The lines and their glows at full strength, drawn once for each place of the DR (cached), then copied at the
+    // fade's alpha. Why: XTM.WBSps.ca#113: no shadowBlur in each frame.
+    const yHi = Math.round(L.dbToY(Math.min(0, top + HEADROOM_DB))) + 0.5;
+    const yLo = Math.round(zBot) + 0.5;
     const yz = Math.round(zTop) + 0.5;
-    ctx.strokeStyle = `rgba(239, 68, 68, ${(0.95 * a).toFixed(3)})`;
-    ctx.shadowColor = `rgba(239, 68, 68, ${(0.8 * a).toFixed(3)})`;
-    ctx.beginPath();
-    ctx.moveTo(L.padL, yz);
-    ctx.lineTo(L.padL + L.plotW, yz);
-    ctx.stroke();
+    const key = [L.dpr, L.padL, L.plotW, yHi, yLo, yz].join('|');
+    const cv = cachedLayer(zoneOwner, 'dr-lines', key, L.W, L.H, (c) => buildThresholdLines(c, L, yHi, yLo, yz));
+    if (cv) { ctx.globalAlpha = a; ctx.drawImage(cv, 0, 0); }
   }
   ctx.restore();
 }

@@ -12,7 +12,8 @@ import { drawTimeAxis } from './time-axis';
 import { computeTraceWindow } from './trace-window';
 import { computeTraceStyles } from './trace-styles';
 import { drawTraces } from './traces';
-import { drawPhasePlot } from './phase-plot';
+import { drawPhasePlot, drawPhaseLabels } from './phase-plot';
+import { glScope, glBegin, glShow, glUnder, glPhase } from './gl-traces';
 import { drawLoudnessZone, drawReferenceLines } from './reference-lines';
 
 /** Draws the graph layer. Gives false when there is no graph context, and then render stops. Why: renderFrame calls it for each frame. */
@@ -24,14 +25,6 @@ export function drawGraph(v: DbfsView, L: ScopeLayout): boolean {
   // The palette follows the page's theme (McCurdy = cream paper).
   const mc = applyThemePalette(v);
 
-  // The background is translucent, so the module's plate shows (user, 2026-12-06: "this graph bg should be translucent").
-  ctx.clearRect(0, 0, L.W, L.H);
-  // McCurdy paper is solid: the wood behind it made the traces hard to read (user, 2026-12-10: "the visibility is weird").
-  ctx.globalAlpha = document.body.classList.contains('theme-mccurdy') ? 1 : 0.55;
-  ctx.fillStyle = v.PAL.bg;
-  ctx.fillRect(0, 0, L.W, L.H);
-  ctx.globalAlpha = 1;
-
   const grid = activeGridDbs(v);
 
   // The span of the time scale.
@@ -39,14 +32,34 @@ export function drawGraph(v: DbfsView, L: ScopeLayout): boolean {
   const beta = v.beta || (v.timeMode === 'super_log' ? 60 : 15);
   const logBetaDenom = v.logBetaDenom || Math.log(1 + beta);
 
-  drawTimeAxis(v, ctx, L, capSec, beta, logBetaDenom);
-
   // The range of samples that shows.
   const win = computeTraceWindow(v, L, capSec, beta, logBetaDenom);
-  if (win) {
-    const styles = computeTraceStyles(v, ctx, L);
-    drawTraces(v, ctx, L, win, styles, mc);
-    if (v.plotPhase && win.minX < L.maxX) drawPhasePlot(v, ctx, L, win, mc);
+  const phase = !!win && v.plotPhase && win.minX < L.maxX;
+  ctx.clearRect(0, 0, L.W, L.H);
+
+  // On the GPU when it can (XTM.WBSps.ca#113): three layers stacked in the page (gl-traces.ts): under, the background
+  // and the time axis (drawn again only on a change); the WebGL layer, the traces and the phase plot; and this graph
+  // layer on top (copied to the shown canvas), the phase labels, the zone, the grid and the overlays. The same order
+  // as the 2D path below.
+  const gs = glScope(v);
+  if (gs && glBegin(gs, L)) {
+    glShow(gs, true);
+    glUnder(gs, v, L, capSec, beta, logBetaDenom);
+    if (win) drawTraces(v, ctx, L, win, computeTraceStyles(v, ctx, L), mc, gs);
+    if (phase) { glPhase(gs, v, L, win!, mc); drawPhaseLabels(v, ctx, L); }
+  } else {
+    glShow(gs, false);
+    // The background is translucent, so the module's plate shows (user, 2026-12-06: "this graph bg should be translucent").
+    // McCurdy paper is solid: the wood behind it made the traces hard to read (user, 2026-12-10: "the visibility is weird").
+    ctx.globalAlpha = document.body.classList.contains('theme-mccurdy') ? 1 : 0.55;
+    ctx.fillStyle = v.PAL.bg;
+    ctx.fillRect(0, 0, L.W, L.H);
+    ctx.globalAlpha = 1;
+    drawTimeAxis(v, ctx, L, capSec, beta, logBetaDenom);
+    if (win) {
+      drawTraces(v, ctx, L, win, computeTraceStyles(v, ctx, L), mc);
+      if (phase) drawPhasePlot(v, ctx, L, win, mc);
+    }
   }
 
   drawLoudnessZone(ctx, L, mc);
