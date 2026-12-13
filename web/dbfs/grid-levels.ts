@@ -10,6 +10,14 @@ import type { DbfsView } from '../dbfs-view';
 /** One grid level: its dB value, its colours and its label. Why: GRID_DBS is a list of them. */
 export interface GridLevel { db: number; lineCol: string; labelCol: string; bold: boolean; label: string }
 
+/**
+ * The level of the lime line: −18 dBFS (0 VU).
+ *
+ * Why: one source for the lime level. The hover test and the scroll zoom (layout.ts limeY) and the glow of the
+ * line (reference-lines.ts) use it. Before, the glow checked −20, a level that is not on the grid (Loudness#1).
+ */
+export const LIME_DB = -18;
+
 /** Gives a plain grid level (grey, no hint); dim makes it darker. Why: most levels of the 6 dB step are plain. */
 const plain = (db: number, dim = false): GridLevel => ({ db, lineCol: dim ? 'rgba(71, 85, 105, 0.15)' : 'rgba(100, 116, 139, 0.18)', labelCol: dim ? '#475569' : '#64748b', bold: false, label: `${db} dBFS` });
 /**
@@ -24,7 +32,7 @@ export const GRID_DBS: GridLevel[] = [
   { db: 0,   lineCol: 'rgba(220, 38, 38, 0.34)',   labelCol: '#dc2626', bold: true,  label: '0 dBFS (PEAK)' },
   plain(-6),
   plain(-12),
-  { db: -18, lineCol: 'rgba(74, 222, 128, 0.35)',  labelCol: '#4ade80', bold: true,  label: '-18 dBFS (0 VU)' },
+  { db: LIME_DB, lineCol: 'rgba(74, 222, 128, 0.35)',  labelCol: '#4ade80', bold: true,  label: '-18 dBFS (0 VU)' },
   { db: -24, lineCol: 'rgba(16, 185, 129, 0.28)',  labelCol: '#10b981', bold: true,  label: '-24 LUFS (BROADCAST)' },
   plain(-30), plain(-36), plain(-42, true), plain(-48, true), plain(-54, true), plain(-60, true),
 ];

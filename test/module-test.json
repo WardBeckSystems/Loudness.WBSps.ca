@@ -1,4 +1,5 @@
 {
+  "checks": ["node Loudness.WBSps.ca/test/check-lime-line.mjs"],
   "views": [
     {"view": "loudness", "selectors": {".dbfs-canvas-wrapper": 1, "canvas": 1, ".hud-row": 4}}
   ]

@@ -7,7 +7,7 @@
  */
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
-import { hintOf, type GridLevel } from './grid-levels';
+import { hintOf, LIME_DB, type GridLevel } from './grid-levels';
 
 // The loudness zone moved to loudness-zone.ts. graph.ts imports it from here.
 export { zeroVuDbfs, drawLoudnessZone } from './loudness-zone';
@@ -35,7 +35,7 @@ export function drawReferenceLines(v: DbfsView, ctx: CanvasRenderingContext2D, L
 
   grid.forEach(g => {
     const y = Math.round(dbToY(g.db));
-    const isLimeLine = (g.db === -20);
+    const isLimeLine = (g.db === LIME_DB); // The line under the hover test (layout.ts limeY).
     if (!showLabel.has(g.db) && !g.bold && !isLimeLine) return; // No room: skip this plain line.
 
     ctx.save();

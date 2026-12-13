@@ -7,7 +7,7 @@
  */
 import type { DbfsView } from '../dbfs-view';
 
-import { GRID_DBS, hintOf } from './grid-levels';
+import { GRID_DBS, LIME_DB, hintOf } from './grid-levels';
 
 /** The number of characters in the longest hint, with its brackets. Why: the left margin must hold it. */
 const LONGEST_HINT = Math.max(...GRID_DBS.map((g) => hintOf(g).length));
@@ -71,7 +71,7 @@ export function computeLayout(v: DbfsView): ScopeLayout {
   const rangeScaleDb = maxScaleDb - minScaleDb; // 66 dB
   const dbToY = (db: number): number => padT + plotH * (1 - (Math.max(minScaleDb, Math.min(maxScaleDb, db)) - minScaleDb) / rangeScaleDb);
   const maxX = Math.round(padL + plotW);
-  const limeY = Math.round(dbToY(-18));
+  const limeY = Math.round(dbToY(LIME_DB));
   const bufLen = v.bufferSize;
 
   return { W, H, dpr, padL, padR, padT, padB, plotW, plotH, maxX, limeY, bufLen, dbToY, scaleFont, hintFont };
