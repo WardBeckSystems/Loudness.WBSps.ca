@@ -19,7 +19,7 @@ import { PAL_MXL } from './palette-mxl';
 export function applyThemePalette(v: DbfsView): boolean {
   if (!v.PAL_DARK) v.PAL_DARK = { ...v.PAL };
 
-  const isWbsCa = document.body.classList.contains('theme-wbs-ca');
+  const isWbsCa = (document.body.classList.contains('theme-wbs-ca') || document.body.classList.contains('theme-wbs-uk'));
   const isMcLight = document.body.classList.contains('theme-mccurdy');
   const isMcDark = document.body.classList.contains('theme-mccurdy-dark');
 
