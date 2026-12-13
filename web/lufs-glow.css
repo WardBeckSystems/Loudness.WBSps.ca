@@ -4,22 +4,53 @@
    > -24 LUFS: Green glow
    > -18 LUFS: Orange glow
    >= -12 LUFS: Red glow & red background
+
+   Each colour is a layer of its own (.lufs-glow > i, made by src/app/frame-loop.ts setGlow at the first glow), under
+   the viewport's content and over its background. A change of colour fades the layers' opacity in 0.25 s.
+   Why: the user asked to move drawing to the GPU (user, 2026-12-13: "I would like to offload some of the website
+   rendering to the gpu"). The glow was the viewport's own background and box-shadow with a transition: each change
+   painted the whole page again in each frame of the transition. An opacity fade of a layer that is painted one time
+   is done by the compositor (GPU), and nothing is painted again.
    ------------------------------------------------------------- */
+/* A stacking context, so that the layers (z-index -1) go over the viewport's background and under its content. */
 .console-viewport {
-  transition: background 0.25s ease, box-shadow 0.25s ease;
+  isolation: isolate;
 }
 
-.console-viewport.lufs-glow-green {
-  background: radial-gradient(ellipse at 50% 25%, #071f11 0%, #07130b 45%, #07080a 90%) !important;
+.console-viewport > .lufs-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  contain: strict;
+}
+
+.lufs-glow > i {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  /* Each layer stays a layer on the GPU between the fades: no paint when it comes or goes. */
+  will-change: opacity;
+}
+
+.lufs-glow > .lufs-glow-g {
+  background: radial-gradient(ellipse at 50% 25%, #071f11 0%, #07130b 45%, #07080a 90%);
   box-shadow: inset 0 0 120px rgba(34, 197, 94, 0.25);
 }
 
-.console-viewport.lufs-glow-orange {
-  background: radial-gradient(ellipse at 50% 25%, #2a1506 0%, #170d04 45%, #07080a 90%) !important;
+.lufs-glow > .lufs-glow-o {
+  background: radial-gradient(ellipse at 50% 25%, #2a1506 0%, #170d04 45%, #07080a 90%);
   box-shadow: inset 0 0 140px rgba(249, 115, 22, 0.32);
 }
 
-.console-viewport.lufs-glow-red {
-  background: radial-gradient(ellipse at 50% 25%, #3a0a0a 0%, #200505 45%, #0e0303 90%) !important;
+.lufs-glow > .lufs-glow-r {
+  background: radial-gradient(ellipse at 50% 25%, #3a0a0a 0%, #200505 45%, #0e0303 90%);
   box-shadow: inset 0 0 180px rgba(239, 68, 68, 0.48);
+}
+
+.console-viewport.lufs-glow-green > .lufs-glow > .lufs-glow-g,
+.console-viewport.lufs-glow-orange > .lufs-glow > .lufs-glow-o,
+.console-viewport.lufs-glow-red > .lufs-glow > .lufs-glow-r {
+  opacity: 1;
 }
