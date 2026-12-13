@@ -16,6 +16,7 @@ The command uses [test/module-test.json](test/module-test.json). It checks these
 | Check | What it checks |
 |---|---|
 | Links | Each link in the Markdown and HTML of this repo goes to a file that git tracks, and each `#anchor` to a heading |
+| `test/check-time-axis-hit.mjs` | A click on the time labels opens the clock; a click on the module foot does not (normal and tiny phone) |
 | The XTM, headless, on ANALYZERS → LOUDNESS | `.dbfs-canvas-wrapper` (1), `canvas` (1), `.hud-row` (4 or more). No part goes out of its module. No script error |
 
 Exit 0: each part passed or was skipped. A failure shows the reason below the summary table. The screenshot is in the
@@ -31,6 +32,8 @@ Start the Audio Tap (`http://localhost:8467`) and open the XTM.
 2. Play 1 kHz at −18 dBFS on both channels. Make sure that momentary and short-term read approx. −18 LUFS.
 3. Set the time scale to log, then to linear. Set the capture length (max. 5 minutes). Push CLEAR: the history empties.
 4. Put the pointer on the graph. Make sure that the HUD shows the values there.
+5. Put the pointer on the time labels below the graph: the cursor is a hand and the title is "Click current time to
+   open Master Studio Clock". Put it on the module foot: the cursor is normal, and a click does not open the clock.
 
 Last test by hand: no record.
 

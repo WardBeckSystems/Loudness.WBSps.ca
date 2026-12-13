@@ -72,6 +72,7 @@ The scope uses no Tap API of its own. It reads the XTM's meter frames, the NTP s
 | `web/dbfs/reference-lines.ts` | The reference lines and their labels |
 | `web/dbfs/loudness-zone.ts` | The orange loudness zone that follows the DR |
 | `web/dbfs/time-axis.ts` | The lower time axis |
+| `web/dbfs/time-axis-band.ts` | The band of the time labels: the label font, its gap and the band that a click on the time uses |
 | `web/dbfs/time-modes.ts`, `time-mode-spec.ts` | The lookup and the type of a time scale |
 | `web/dbfs/time-mode-log.ts`, `time-mode-super-log.ts`, `time-mode-lin.ts`, `time-mode-samples.ts` | One time scale each |
 | `web/dbfs/trace-window.ts` | The samples that show and the age-to-x change |

@@ -7,11 +7,12 @@
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 import { timeModeSpec, isWarpedMode, formatTimeOfDay } from './time-modes';
+import { TIME_LABEL_PX, TIME_LABEL_GAP_PX } from './time-axis-band';
 
 /** Draws the time axis of the current time scale. Why: drawGraph draws it under the traces. */
 export function drawTimeAxis(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, capSec: number, beta: number, logBetaDenom: number): void {
   const { dpr, padL, padT, plotW, plotH } = L;
-  ctx.font = `${Math.round(10 * dpr)}px ui-monospace, "SF Mono", monospace`;
+  ctx.font = `${Math.round(TIME_LABEL_PX * dpr)}px ui-monospace, "SF Mono", monospace`;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
 
@@ -56,6 +57,6 @@ export function drawTimeAxis(v: DbfsView, ctx: CanvasRenderingContext2D, L: Scop
       return;
     }
 
-    ctx.fillText(ts.label, x, padT + plotH + 6 * dpr);
+    ctx.fillText(ts.label, x, padT + plotH + TIME_LABEL_GAP_PX * dpr);
   });
 }

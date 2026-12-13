@@ -9,6 +9,7 @@ import type { DbfsView } from '../dbfs-view';
 import type { VisibleNtpDot } from '../../../src/time/ntp-types';
 import { CAPTURE_STEPS } from './capture-steps';
 import { computeLayout } from './layout';
+import { timeAxisBand } from './time-axis-band';
 import { ntpReceiptCard } from './ntp-receipt-card';
 import { watermarkHit, setHoveredWatermark } from './watermark-marks';
 import { watermarkCard } from './watermark-card';
@@ -24,15 +25,20 @@ function limeHit(v: DbfsView, wrapper: HTMLElement, e: any, tol: number): { x: n
   return { x, y, over };
 }
 
-/** Gives true when the pointer is on the lower time axis (for example the tick of the current time). Why: a click there opens the clock. */
+/**
+ * Gives true when the pointer is on the band of the time axis labels (for example the label of the current time).
+ *
+ * Why: a click there opens the clock. The band uses computeLayout and timeAxisBand (the same geometry as
+ * time-axis.ts), so that the module foot below the labels does not open the clock, and the tiny-phone layout is
+ * also correct.
+ */
 function timeAxisHit(v: DbfsView, wrapper: HTMLElement, e: any): boolean {
   const rect = wrapper.getBoundingClientRect();
   const dpr = v.dpr || 1;
   const y = (e.clientY - rect.top) * dpr;
-  const padT = 18 * dpr;
-  const padB = 26 * dpr;
-  const plotH = Math.max(10, (v.h || 300) - padT - padB);
-  return y >= (padT + plotH - 6 * dpr);
+  const { padT, plotH } = computeLayout(v);
+  const band = timeAxisBand(padT, plotH, dpr);
+  return y >= band.top && y <= band.bottom;
 }
 
 /** Gives the NTP dot below the pointer, or null. Why: a hover shows its receipt, and a click pins it. */
