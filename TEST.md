@@ -17,6 +17,7 @@ The command uses [test/module-test.json](test/module-test.json). It checks these
 |---|---|
 | Links | Each link in the Markdown and HTML of this repo goes to a file that git tracks, and each `#anchor` to a heading |
 | `test/check-time-axis-hit.mjs` | A click on the time labels opens the clock; a click on the module foot does not (normal and tiny phone) |
+| `test/check-lra.mjs` | The LRA history takes one short-term value each 100 ms of audio, holds max. 5 min, applies the −20 LU relative gate, and gives the same LRA as a full sort |
 | The XTM, headless, on ANALYZERS → LOUDNESS | `.dbfs-canvas-wrapper` (1), `canvas` (1), `.hud-row` (4 or more). No part goes out of its module. No script error |
 
 Exit 0: each part passed or was skipped. A failure shows the reason below the summary table. The screenshot is in the
