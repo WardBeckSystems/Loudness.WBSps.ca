@@ -10,8 +10,40 @@ import { isWarpedMode } from './time-modes';
 import { drawSparkle } from './ntp-dots';
 import { bpmFeed } from '../../../src/app/bpm-feed';
 
-/** The font that this file last gave to each canvas, and the font as the canvas gives it back. Why: a font set causes a style recalc (XTM#70). */
-const fontSeen = new WeakMap<CanvasRenderingContext2D, [string, string]>();
+/** The time labels, each drawn once on a small canvas of its own (at most LABELS_KEPT, the oldest goes first). */
+const labels = new Map<string, HTMLCanvasElement>();
+const LABELS_KEPT = 24;
+
+/**
+ * Draws a time label, centred on x with its top at y, from a cached bitmap: fillText's look (its fractional y kept).
+ *
+ * Why: XTM.WBSps.ca#113: the scope's GPU path draws the overlays straight on the shown canvas (no copy of a whole
+ * frame); a font set or a text draw on a canvas in the page makes the page calculate its styles first (XTM#70,
+ * XTM.WBSps.ca#98), a copy of a bitmap does not. A label changes once a minute.
+ */
+function drawLabel(ctx: CanvasRenderingContext2D, text: string, font: string, col: string, x: number, y: number): void {
+  const yi = Math.floor(y), fy = y - yi;
+  const key = `${text}|${font}|${col}|${fy.toFixed(2)}`;
+  let c = labels.get(key);
+  if (!c) {
+    c = document.createElement('canvas');
+    const g = c.getContext('2d');
+    if (!g) return;
+    g.font = font;
+    const px = parseFloat(/(\d+(?:\.\d+)?)px/.exec(font)?.[1] ?? '10');
+    // An even width, so that the centre falls on a whole pixel as x does.
+    c.width = 2 * Math.ceil((g.measureText(text).width + 4) / 2);
+    c.height = Math.ceil(px * 1.5) + 2;
+    g.font = font;
+    g.textAlign = 'center';
+    g.textBaseline = 'top';
+    g.fillStyle = col;
+    g.fillText(text, c.width / 2, 1 + fy);
+    if (labels.size >= LABELS_KEPT) labels.delete(labels.keys().next().value!);
+    labels.set(key, c);
+  }
+  ctx.drawImage(c, Math.round(x) - c.width / 2, yi - 1);
+}
 /**
  * Draws a vertical line with sparkles at each minute (:00 s) on the timeline.
  *
@@ -38,11 +70,8 @@ export function drawMinuteMarkers(v: DbfsView, ctx: CanvasRenderingContext2D, L:
   const firstMinuteMs = Math.ceil(startMs / 60000) * 60000;
   const lastMinuteMs = Math.floor(nowMs / 60000) * 60000;
 
-  // Set the labels' font once for each frame, before the save/restore of the markers. Each font set on a canvas
-  // makes the page calculate its styles first (XTM#70: a trace on 2026-12-11 had 259 forced style recalcs here).
+  // The labels' font: set only on the labels' own canvases (drawLabel). Why: no font set on the scope's canvas (XTM#70).
   const font = `bold ${Math.round(9.5 * dpr)}px ui-monospace, "SF Mono", monospace`;
-  const seen = fontSeen.get(ctx);
-  if (!seen || seen[0] !== font || ctx.font !== seen[1]) { ctx.font = font; fontSeen.set(ctx, [font, ctx.font]); }
   for (let mMs = firstMinuteMs; mMs <= lastMinuteMs; mMs += 60000) {
     const ageSec = (nowMs - mMs) / 1000;
     if (ageSec < 0 || ageSec > capSec) continue;
@@ -111,10 +140,7 @@ export function drawMinuteMarkers(v: DbfsView, ctx: CanvasRenderingContext2D, L:
 
     // Draw the label only when it is far enough from the edges.
     if (maxX - x > 32 * dpr && x - padL > 24 * dpr) {
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillStyle = isMcCurdy ? '#7f1d1d' : '#38bdf8';
-      ctx.fillText(timeLabel, x, padT + plotH + 6 * dpr);
+      drawLabel(ctx, timeLabel, font, isMcCurdy ? '#7f1d1d' : '#38bdf8', x, padT + plotH + 6 * dpr);
     }
 
     ctx.restore();

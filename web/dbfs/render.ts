@@ -1,7 +1,7 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * The render of one frame: push the live sample, draw the graph and the live overlays off screen, copy the frame, then
- * write the HUD.
+ * The render of one frame: push the live sample, draw the graph and the live overlays (on the GPU path straight on
+ * the shown canvas, else off screen and then copied), then write the HUD.
  *
  * Why: one function sets the order of the drawing steps. Used by: dbfs-view.ts (render).
  */
@@ -67,14 +67,18 @@ export function renderFrame(v: DbfsView, _model: XtmModel, levels: MeterFrameTel
     return;
   }
 
-  if (shouldUpdateGraph && !drawGraph(v, L)) return;
-  if (!v.ctx || !v.graphCanvas || !v.graphCtx) return;
+  // A frame with text to draw (the zoom badge, the scroll hint, an NTP badge) goes through the off-screen canvas.
+  const text = !!v.isHoveringLime || !!v.hoveredNtpReceipt || (!!v.zoomFeedbackTime && now - v.zoomFeedbackTime < 1900);
+  const ctx = shouldUpdateGraph ? drawGraph(v, L, !text) : null;
+  if (!ctx || !v.ctx || !v.graphCanvas) return;
 
-  // Draw the live overlays on the off-screen graph canvas too, then copy one finished frame to the shown canvas.
+  // Draw the live overlays where the graph was drawn. Off the GPU path (and in a frame with text) that is the
+  // off-screen graph canvas, and one finished frame is copied to the shown canvas.
   // Why: the off-screen canvas is not in the page. A font set or a text draw on the shown canvas made the page
   // calculate its styles first, in each frame (XTM.WBSps.ca#98: 1.2 s self time in drawSignalLossWarning,
-  // then 2.5 s in drawMinuteMarkers). The graph is drawn again in each frame, so the overlays do not stay on it.
-  const ctx = v.graphCtx;
+  // then 2.5 s in drawMinuteMarkers). On the GPU path the overlays draw no text (their labels are cached bitmaps), so
+  // they go straight on the shown canvas: no copy of the whole frame (XTM.WBSps.ca#113). The graph is drawn again in
+  // each frame, so the overlays do not stay on it.
   // Start the overlays from the default state, and keep their state off the next graph.
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -91,8 +95,10 @@ export function renderFrame(v: DbfsView, _model: XtmModel, levels: MeterFrameTel
   drawSignalLossWarning(v, ctx, L, now);
   ctx.restore();
 
-  v.ctx.clearRect(0, 0, v.canvas?.width ?? 0, v.canvas?.height ?? 0);
-  v.ctx.drawImage(v.graphCanvas, 0, 0);
+  if (ctx !== v.ctx) {
+    v.ctx.clearRect(0, 0, v.canvas?.width ?? 0, v.canvas?.height ?? 0);
+    v.ctx.drawImage(v.graphCanvas, 0, 0);
+  }
 
   // The canvas has no colour legend: the user asked to remove it. The hover HUD shows the colours.
   // The DOM writes come after all canvas drawing, so that no canvas call waits for a style recalc (XTM.WBSps.ca#98).
