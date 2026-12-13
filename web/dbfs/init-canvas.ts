@@ -83,7 +83,10 @@ export function initCanvas(v: DbfsView): void {
     watermarkFeed.start(wrapper);
   }
 
-  v.handleResize();
+  // Measure now only without a ResizeObserver. Why: at launch this getBoundingClientRect forced the first layout of the
+  // whole page inside the build (XTM.WBSps.ca#46: 338-373 ms self time in handleResize, perf-launch). The observer
+  // below reports the wrapper's size after the first layout, before the first paint; renderFrame draws nothing until then.
+  if (!window.ResizeObserver) v.handleResize();
   // Only the window's own resizes and zooms. The ResizeObserver below sees a change of the scope's box. The resize
   // event that the view switch sends is ignored, because it measured the scope at each switch (XTM#66).
   window.addEventListener('resize', (e) => { if (e.isTrusted) v.handleResize(); });
