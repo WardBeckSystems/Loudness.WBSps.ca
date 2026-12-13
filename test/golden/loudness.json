@@ -1,0 +1,11 @@
+{
+  "view": "loudness",
+  "modules": [
+    {
+      "model": "VU",
+      "keys": 0,
+      "lit": [],
+      "dm": []
+    }
+  ]
+}
