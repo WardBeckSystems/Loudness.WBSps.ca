@@ -21,7 +21,7 @@ The tab has three modules: **VU**, **SCALE** and **LOUDNESS**.
 | Orange zone | The VU RANGE of the POD-22. It moves with the DR knob; its lines show while the DR is adjusted |
 | HUD | The values of each trace, LRA, MAX and CLIPS. Each checkbox turns its trace on or off. Drag it by its header. The dock key docks it |
 | NOW key | Opens the master clock |
-| Maple leaf | An NTP receipt. A hover shows it; a click pins the receipt card |
+| Maple leaf | A time receipt: an NTP answer from the Tap's chrony (red NRC, blue other server, grey unsynced) or, with no Tap, a COARSE HTTP Date check (grey). A hover shows it; a click pins the receipt card |
 | Green "N" | A Nielsen watermark that the Tap found. A hover shows it; a click pins its card |
 
 In the settings drawer:

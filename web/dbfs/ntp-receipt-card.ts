@@ -12,7 +12,8 @@ import { ntpService } from '../../../src/time/ntp-service';
 /**
  * Controls the NTP receipt card on the scope (floating or pinned).
  *
- * Why: a click on a maple leaf must show the full receipt: the server, the offset, the four timestamps and the hash.
+ * Why: a click on a maple leaf must show the full receipt: the server, its source and status, the offset and, for an
+ * HTTP check, its time stamps.
  */
 export class NtpReceiptCardController {
   private el: HTMLElement | null = null;
@@ -126,14 +127,31 @@ export class NtpReceiptCardController {
   private renderContent(r: NtpReceipt): void {
     if (!this.el) return;
 
-    const sign = r.offsetMs >= 0 ? '+' : '';
-    const offsetClass = Math.abs(r.offsetMs) < 1.0 ? 'good' : (Math.abs(r.offsetMs) < 10.0 ? 'warn' : 'bad');
+    const off = r.offsetMs;
+    const offsetText = off === null ? '—' : `${off >= 0 ? '+' : ''}${off.toFixed(3)} ms`;
+    const offsetClass = off === null ? '' : Math.abs(off) < 1.0 ? 'good' : (Math.abs(off) < 10.0 ? 'warn' : 'bad');
+    const badge = r.syncSource === 'tap' ? (r.nrc ? 'NRC-CNRC NTP RECEIPT' : 'NTP RECEIPT') : 'HTTP DATE CHECK';
+    const stratum = r.stratum === null ? '' : `STRATUM ${r.stratum}${r.referenceId ? ` (${r.referenceId})` : ''} · `;
+    const ms = (v: number | null, digits: number) => v === null ? '—' : `${v.toFixed(digits)} ms`;
+    const iso = (t: number) => new Date(t).toISOString().slice(11, 23);
+    // An HTTP check has its own time stamps; a Tap receipt has only chrony's values.
+    const ledger = r.ledger ? `
+        <div class="ntp-receipt-divider"></div>
+
+        <div class="ntp-ledger-section">
+          <div class="ntp-ledger-title">TIME STAMPS</div>
+          <div class="ntp-ledger-grid">
+            <div class="ntp-ledger-cell"><span class="k">T1 (page sent):</span> <span class="v mono">${iso(r.ledger.t1ClientTx)}</span></div>
+            <div class="ntp-ledger-cell"><span class="k">Date header:</span> <span class="v mono">${iso(r.ledger.t2ServerRx)}</span></div>
+            <div class="ntp-ledger-cell"><span class="k">T4 (page got):</span> <span class="v mono">${iso(r.ledger.t4ClientRx)}</span></div>
+          </div>
+        </div>` : '';
 
     this.el.innerHTML = `
       <div class="ntp-card-header">
         <div class="ntp-card-title-group">
-          <div class="ntp-card-badge">🍁 NRC-CNRC NTP RECEIPT</div>
-          <div class="ntp-card-id">${r.id}</div>
+          <div class="ntp-card-badge">${badge}</div>
+          <div class="ntp-card-id">${r.status}</div>
         </div>
         <div class="ntp-card-actions">
           <button type="button" class="ntp-card-btn ${this.isPinned ? 'active' : ''}" id="btnPinNtpReceipt" title="${this.isPinned ? 'Unpin Card' : 'Pin Card Open'}">📌</button>
@@ -144,11 +162,11 @@ export class NtpReceiptCardController {
       <div class="ntp-card-body">
         <div class="ntp-receipt-row">
           <span class="ntp-lbl">TIME SERVER:</span>
-          <span class="ntp-val mono ntp-srv">${r.server} <span class="ntp-stratum">STRATUM ${r.stratum} (${r.referenceId})</span></span>
+          <span class="ntp-val mono ntp-srv">${r.server}</span>
         </div>
         <div class="ntp-receipt-row">
-          <span class="ntp-lbl">AUTHORITY:</span>
-          <span class="ntp-val ntp-muted">${r.serverName}</span>
+          <span class="ntp-lbl">SOURCE:</span>
+          <span class="ntp-val ntp-muted">${r.serverName === r.server ? '' : `${r.serverName} · `}${stratum}${r.protocol}</span>
         </div>
         <div class="ntp-receipt-row">
           <span class="ntp-lbl">UTC TIME:</span>
@@ -163,39 +181,23 @@ export class NtpReceiptCardController {
 
         <div class="ntp-grid-stats">
           <div class="ntp-stat-box">
-            <div class="ntp-stat-lbl">CLOCK SKEW (θ)</div>
-            <div class="ntp-stat-val mono ${offsetClass}">${sign}${r.offsetMs.toFixed(3)} ms</div>
+            <div class="ntp-stat-lbl">CLOCK OFFSET (θ)</div>
+            <div class="ntp-stat-val mono ${offsetClass}">${offsetText}</div>
           </div>
           <div class="ntp-stat-box">
             <div class="ntp-stat-lbl">ROUND-TRIP (δ)</div>
-            <div class="ntp-stat-val mono">${r.roundTripDelayMs.toFixed(2)} ms</div>
+            <div class="ntp-stat-val mono">${ms(r.roundTripDelayMs, 2)}</div>
           </div>
           <div class="ntp-stat-box">
             <div class="ntp-stat-lbl">JITTER (σ)</div>
-            <div class="ntp-stat-val mono">±${r.jitterMs.toFixed(3)} ms</div>
+            <div class="ntp-stat-val mono">${r.jitterMs === null ? '—' : `±${r.jitterMs.toFixed(3)} ms`}</div>
           </div>
           <div class="ntp-stat-box">
             <div class="ntp-stat-lbl">PRECISION</div>
             <div class="ntp-stat-val mono">${r.precision}</div>
           </div>
         </div>
-
-        <div class="ntp-receipt-divider"></div>
-
-        <div class="ntp-ledger-section">
-          <div class="ntp-ledger-title">TIMESTAMP AUDIT TRAIL</div>
-          <div class="ntp-ledger-grid">
-            <div class="ntp-ledger-cell"><span class="k">T1 (Client Tx):</span> <span class="v mono">${new Date(r.ledger.t1ClientTx).toISOString().slice(11, 23)}</span></div>
-            <div class="ntp-ledger-cell"><span class="k">T2 (Server Rx):</span> <span class="v mono">${new Date(r.ledger.t2ServerRx).toISOString().slice(11, 23)}</span></div>
-            <div class="ntp-ledger-cell"><span class="k">T3 (Server Tx):</span> <span class="v mono">${new Date(r.ledger.t3ServerTx).toISOString().slice(11, 23)}</span></div>
-            <div class="ntp-ledger-cell"><span class="k">T4 (Client Rx):</span> <span class="v mono">${new Date(r.ledger.t4ClientRx).toISOString().slice(11, 23)}</span></div>
-          </div>
-        </div>
-
-        <div class="ntp-hash-row">
-          <span class="ntp-lbl">RECEIPT HASH:</span>
-          <span class="ntp-val mono ntp-hash">${r.receiptHash}</span>
-        </div>
+${ledger}
       </div>
 
       <div class="ntp-card-footer">
@@ -239,8 +241,9 @@ export class NtpReceiptCardController {
       btnSync.addEventListener('click', async () => {
         btnSync.textContent = '⏳ Syncing...';
         const newReceipt = await ntpService.syncNow();
-        btnSync.textContent = '✓ Synced!';
-        this.renderContent(newReceipt);
+        // No answer (no Tap, no web server): keep the card and say so.
+        btnSync.textContent = newReceipt ? '✓ Synced!' : 'No answer';
+        if (newReceipt) this.renderContent(newReceipt);
         setTimeout(() => { if (btnSync) btnSync.textContent = '🔄 Sync Now'; }, 1500);
       });
     }

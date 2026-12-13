@@ -76,8 +76,8 @@ export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
       v.hoveredNtpReceipt = hitNtp.receipt;
       v.isHoveringLime = false;
       wrapper.style.cursor = 'pointer';
-      const sign = hitNtp.receipt.offsetMs >= 0 ? '+' : '';
-      wrapper.title = `🍁 NTP Event: ${hitNtp.receipt.server} (${sign}${hitNtp.receipt.offsetMs.toFixed(2)}ms) - Click to inspect receipt`;
+      // The card shows the values; the tooltip only says what a click does.
+      wrapper.title = `Time receipt: ${hitNtp.receipt.server}. Click to pin it.`;
       ntpReceiptCard.showReceipt(hitNtp.receipt, e.clientX, e.clientY, wrapper.getBoundingClientRect());
       return;
     } else if (v.hoveredNtpReceipt) {

@@ -1,13 +1,13 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * The NTP event markers on the timeline: a maple leaf at each NTP receipt, with a line and a badge on hover.
+ * The time-check markers on the timeline: a maple leaf at each time receipt, with a line and a badge on hover.
  *
  * Why: the user sees when the clock was synchronized, on the same time axis as the audio. Used by: render.ts,
  * pointer-input.ts (through v.visibleNtpDots).
  */
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
-import type { VisibleNtpDot } from '../../../src/time/ntp-types';
+import type { VisibleNtpDot, NtpReceipt } from '../../../src/time/ntp-types';
 import { ntpService } from '../../../src/time/ntp-service';
 import { isWarpedMode } from './time-modes';
 
@@ -43,9 +43,22 @@ const MAPLE_LEAF_PATH = new Path2D(`
 `);
 
 /**
- * Draws a maple leaf (🍁) on the timeline at each NTP receipt, and records each leaf for the hit test.
+ * Gives the colour of a leaf: red for an NRC server (amber for CHU), blue for another NTP server, grey when chrony is
+ * not synchronized or the check was only an HTTP Date header (issue #95).
  *
- * Why: the NTP time is the Canadian broadcast time reference (NRC). The leaf shows when each sync occurred.
+ * Why: a leaf must not look like an NRC atomic-time check when it is not one.
+ */
+function leafColour(r: NtpReceipt, isMcCurdy: boolean): string {
+  if (r.status !== 'LOCKED') return '#94a3b8';
+  if (!r.nrc) return '#38bdf8';
+  if (isMcCurdy) return '#dc2626';
+  return r.server.includes('chu') || r.serverName.includes('CHU') ? '#f59e0b' : '#ef4444';
+}
+
+/**
+ * Draws a maple leaf on the timeline at each time receipt, and records each leaf for the hit test.
+ *
+ * Why: the user sees when the clock got a real time answer, and from where (leafColour).
  */
 export function drawNtpDots(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, nowMs: number): void {
   const { dpr, padL, padT, plotW, plotH, maxX } = L;
@@ -113,9 +126,7 @@ export function drawNtpDots(v: DbfsView, ctx: CanvasRenderingContext2D, L: Scope
     const leafScale = (isHovered ? 0.85 : 0.65) * dpr;
     ctx.scale(leafScale, leafScale);
 
-    const leafFill = isHovered 
-      ? '#f87171' 
-      : (isMcCurdy ? '#dc2626' : (receipt.server.includes('chu') ? '#f59e0b' : '#ef4444'));
+    const leafFill = isHovered ? '#f87171' : leafColour(receipt, isMcCurdy);
     ctx.fillStyle = leafFill;
     ctx.fill(MAPLE_LEAF_PATH);
 
@@ -132,7 +143,10 @@ export function drawNtpDots(v: DbfsView, ctx: CanvasRenderingContext2D, L: Scope
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
 
-      const badgeText = `🍁 NRC NTP · ${receipt.server} (${receipt.offsetMs >= 0 ? '+' : ''}${receipt.offsetMs.toFixed(2)}ms)`;
+      const off = receipt.offsetMs;
+      const kind = receipt.syncSource === 'http-date' ? 'HTTP DATE' : receipt.nrc ? 'NRC NTP' : 'NTP';
+      const offText = off === null ? '' : ` (${off >= 0 ? '+' : ''}${off.toFixed(2)}ms)`;
+      const badgeText = `${kind} ${receipt.status} · ${receipt.server}${offText}`;
       const textMetrics = ctx.measureText(badgeText);
       const bgW = textMetrics.width + 12 * dpr;
       const bgH = 18 * dpr;
