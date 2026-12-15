@@ -92,7 +92,7 @@ The scope uses no Tap API of its own. It reads the XTM's meter frames, the NTP s
 | `web/dbfs/watermark-marks.ts` | The Nielsen watermark markers |
 | `web/dbfs/caption-marks.ts` | The closed captions over the trace (state: `src/app/captions-feed.ts`) |
 | `web/dbfs/watermark-card.ts` | The watermark card |
-| `web/dbfs/hud-readout.ts` | The HUD text and the signal-loss warning |
+| `web/dbfs/hud-readout.ts` | The HUD text and the signal-loss warning (its colour: the look's `--dbfs-warn`) |
 | `web/dbfs/hud-toggles.ts` | The HUD elements and the trace checkboxes |
 | `web/dbfs/hud-drag.ts` | The drag of the HUD |
 | `web/dbfs/capture-controls.ts` | The drawer's capture controls |

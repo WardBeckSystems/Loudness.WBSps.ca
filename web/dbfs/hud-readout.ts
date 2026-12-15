@@ -53,7 +53,7 @@ export function updateHudReadout(v: DbfsView, live: LiveLevels, bufLen: number):
   if (v.hudTimeMode) {
     if (v.hasSignalLost) {
       setText(v.hudTimeMode, `⚠ LOSS OF SIGNAL (SILENCE > 10s)`);
-      setStyle(v.hudTimeMode, 'color', '#fbbf24');
+      setStyle(v.hudTimeMode, 'color', `var(--dbfs-warn, ${WARN_FALLBACK})`);
     } else {
       setText(v.hudTimeMode, `ITU-R BS.1770-4 · ${timeModeSpec(v.timeMode).label}`);
       setStyle(v.hudTimeMode, 'color', '');
@@ -68,12 +68,34 @@ export function updateHudReadout(v: DbfsView, live: LiveLevels, bufLen: number):
   }
 }
 
-/** The warning text, drawn one time for each pixel ratio. Why: a font set on the shown canvas forces a style recalc in each frame (XTM.WBSps.ca#98: 1.2 s self time); a copy of a bitmap does not. */
-let warnSprite: { dpr: number; img: OffscreenCanvas | HTMLCanvasElement; w: number } | null = null;
+/** The warning colour of a look without the token --dbfs-warn. Why: the warning must show even when the theme's stylesheet is not in yet. */
+const WARN_FALLBACK = '#fbbf24';
 
-/** Gives the warning bitmap for this pixel ratio, and makes it when the ratio changed. Why: drawSignalLossWarning copies it in each frame. */
-function warningSprite(dpr: number): { img: OffscreenCanvas | HTMLCanvasElement; w: number } | null {
-  if (warnSprite && warnSprite.dpr === dpr) return warnSprite;
+/** The warning text, drawn one time for each pixel ratio and colour. Why: a font set on the shown canvas forces a style recalc in each frame (XTM.WBSps.ca#98: 1.2 s self time); a copy of a bitmap does not. */
+let warnSprite: { dpr: number; color: string; img: OffscreenCanvas | HTMLCanvasElement; w: number } | null = null;
+
+/** The warning colour, and the theme class and the flash it was read for. */
+const warnColor = { key: '', color: WARN_FALLBACK };
+
+/**
+ * Gives the warning colour of the look: the token --dbfs-warn on the scope, set in each css/themes/<theme>.css.
+ *
+ * Why: one yellow cannot be read on the cream looks (XTM.WBSps.ca#155). It is read again when the look changes, and
+ * one time for each flash, because a theme's stylesheet can come in after its class. Not in each frame: the read can
+ * make the page calculate its styles (XTM.WBSps.ca#98).
+ */
+function warningColor(v: DbfsView, flash: number): string {
+  const key = `${document.body.className}|${flash}`;
+  if (v.canvas && key !== warnColor.key) {
+    warnColor.key = key;
+    warnColor.color = getComputedStyle(v.canvas).getPropertyValue('--dbfs-warn').trim() || WARN_FALLBACK;
+  }
+  return warnColor.color;
+}
+
+/** Gives the warning bitmap for this pixel ratio and colour, and makes it when one of them changed. Why: drawSignalLossWarning copies it in each frame. */
+function warningSprite(dpr: number, color: string): { img: OffscreenCanvas | HTMLCanvasElement; w: number } | null {
+  if (warnSprite && warnSprite.dpr === dpr && warnSprite.color === color) return warnSprite;
   const font = `bold ${Math.round(11 * dpr)}px ui-monospace, monospace`;
   const text = '⚠ LOSS OF SIGNAL (>10s)';
   // An OffscreenCanvas is not in the page, so its font set does not calculate the page's styles.
@@ -91,9 +113,9 @@ function warningSprite(dpr: number): { img: OffscreenCanvas | HTMLCanvasElement;
   c.font = font;
   c.textAlign = 'right';
   c.textBaseline = 'top';
-  c.fillStyle = '#fbbf24';
+  c.fillStyle = color;
   c.fillText(text, w - 1, 0);
-  warnSprite = { dpr, img, w };
+  warnSprite = { dpr, color, img, w };
   return warnSprite;
 }
 
@@ -102,7 +124,7 @@ export function drawSignalLossWarning(v: DbfsView, ctx: CanvasRenderingContext2D
   if (!v.hasSignalLost) return;
   const flashOn = Math.floor((now % 1200) / 600) === 0;
   if (!flashOn) return;
-  const s = warningSprite(L.dpr);
+  const s = warningSprite(L.dpr, warningColor(v, Math.floor(now / 1200)));
   if (!s) return;
   // The right edge of the text is 32 px from the right of the canvas, as before.
   ctx.drawImage(s.img, Math.round(L.W - 32 * L.dpr - s.w + 1), Math.round(L.padT + 8 * L.dpr));
