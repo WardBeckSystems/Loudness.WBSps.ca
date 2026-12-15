@@ -118,6 +118,8 @@ export class DbfsView {
   showLufsS: boolean;
   showLufsI: boolean;
   show0DbfsLine: boolean;
+  /** The closed captions (ANC) over the trace. */
+  showCaptions: boolean;
   /** The waveform fade at the left edge (requirement 14). */
   enableFade: boolean = false;
   /** The fade distance, in % (100 = no fade). */
@@ -237,6 +239,7 @@ export class DbfsView {
     this.showLufsS = saved.showLufsS;
     this.showLufsI = saved.showLufsI;
     this.show0DbfsLine = saved.show0DbfsLine;
+    this.showCaptions = saved.showCaptions;
     this.enableFade = false;         // The waveform fade (off by default: the full view).
     this.hfFadeDistance = 100;       // Requirement 14: the fade distance (100 % by default: no fade).
     this.showHoverTelemetry = true;  // Requirement 5: the hover HUD.

@@ -13,6 +13,7 @@ import { timeAxisBand } from './time-axis-band';
 import { ntpReceiptCard } from './ntp-receipt-card';
 import { watermarkHit, setHoveredWatermark } from './watermark-marks';
 import { watermarkCard } from './watermark-card';
+import { hoverCaption } from './caption-marks';
 
 /** Gives the pointer position in device px, and true when it is max. `tol` CSS px from the lime line. Why: the hover and the scroll zoom use the lime line. */
 function limeHit(v: DbfsView, wrapper: HTMLElement, e: any, tol: number): { x: number; y: number; over: boolean } {
@@ -69,6 +70,7 @@ export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
 
     const hitWm = hitNtp ? null : watermarkHit(x, y);
     setHoveredWatermark(hitWm?.d ?? null);
+    hoverCaption(hitWm || hitNtp ? null : x, y);
     if (hitWm) {
       v.isHoveringLime = false;
       wrapper.style.cursor = 'pointer';
@@ -132,6 +134,7 @@ export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
     v.hoveredNtpReceipt = null;
     ntpReceiptCard.hideWithDelay(250);
     setHoveredWatermark(null);
+    hoverCaption(null, 0);
     watermarkCard.hideLater();
     wrapper.style.cursor = 'default';
     if (!v.isDocked && v.hudEl) {

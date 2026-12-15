@@ -29,6 +29,7 @@ import { bindPointerInput } from './pointer-input';
 import { bindHudDrag } from './hud-drag';
 import { ntpReceiptCard } from './ntp-receipt-card';
 import { watermarkCard } from './watermark-card';
+import { captions } from '../../../src/app/captions-feed';
 import { watermarkFeed } from '../../../src/app/watermark-feed';
 
 /**
@@ -81,6 +82,7 @@ export function initCanvas(v: DbfsView): void {
     ntpReceiptCard.init(wrapper);
     watermarkCard.init(wrapper);
     watermarkFeed.start(wrapper);
+    captions.watch(wrapper);
   }
 
   // Measure now only without a ResizeObserver. Why: at launch this getBoundingClientRect forced the first layout of the

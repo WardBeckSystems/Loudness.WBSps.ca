@@ -23,6 +23,7 @@ The tab has three modules: **VU**, **SCALE** and **LOUDNESS**.
 | NOW key | Opens the master clock |
 | Maple leaf | A time receipt: an NTP answer from the Tap's chrony (red NRC, blue other server, grey unsynced) or, with no Tap, a COARSE HTTP Date check (grey). A hover shows it; a click pins the receipt card |
 | Green "N" | A Nielsen watermark that the Tap found. A hover shows it; a click pins its card |
+| Words on dark strips | The closed captions of the ACC-40 ([ANC](https://github.com/WardBeckSystems/ANC.WBSps.ca)), each received as ANC: it fades in at the time when it was said (the yellow time, with a thin line) and moves left with the trace. Where the scale squeezes, a newer row takes the place of an older one; hold the pointer on a thin line to read it. The drawer's "Closed Captions (ANC)" turns them off |
 
 In the settings drawer:
 
@@ -89,6 +90,7 @@ The scope uses no Tap API of its own. It reads the XTM's meter frames, the NTP s
 | `web/dbfs/ntp-dots.ts` | The NTP maple leaves |
 | `web/dbfs/ntp-receipt-card.ts` | The NTP receipt card |
 | `web/dbfs/watermark-marks.ts` | The Nielsen watermark markers |
+| `web/dbfs/caption-marks.ts` | The closed captions over the trace (state: `src/app/captions-feed.ts`) |
 | `web/dbfs/watermark-card.ts` | The watermark card |
 | `web/dbfs/hud-readout.ts` | The HUD text and the signal-loss warning |
 | `web/dbfs/hud-toggles.ts` | The HUD elements and the trace checkboxes |

@@ -70,6 +70,15 @@ export function bindDisplayOptions(v: DbfsView): void {
     });
   }
 
+  const chkCaptions = document.getElementById('chkCaptions') as HTMLInputElement | null;
+  if (chkCaptions) {
+    chkCaptions.checked = v.showCaptions;
+    chkCaptions.addEventListener('change', () => {
+      v.showCaptions = chkCaptions.checked;
+      localStorage.setItem('xtm_scope_show_captions', String(v.showCaptions));
+    });
+  }
+
   const chkHoverTelemetry = document.getElementById('chkHoverTelemetry') as HTMLInputElement | null;
   if (chkHoverTelemetry) {
     chkHoverTelemetry.checked = v.showHoverTelemetry;
