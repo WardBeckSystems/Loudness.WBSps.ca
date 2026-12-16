@@ -19,6 +19,7 @@ import { drawWatermarkMarks } from './watermark-marks';
 import { drawCaptionMarks } from './caption-marks';
 import { updateHudReadout, drawSignalLossWarning } from './hud-readout';
 import { drawSampleScope } from './sample-scope';
+import { alignVuZero } from './vu-align';
 import { isShown } from '../../../src/modules/visible-loop';
 
 /**
@@ -60,6 +61,7 @@ export function renderFrame(v: DbfsView, _model: XtmModel, levels: MeterFrameTel
   const shouldUpdateGraph = true;
 
   const L = computeLayout(v);
+  alignVuZero(v, L);
 
   // SAMPLES: the scope shows the audio samples, not the level history.
   if (v.timeMode === 'samples') {
