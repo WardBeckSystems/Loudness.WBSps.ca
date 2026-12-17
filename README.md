@@ -1,10 +1,10 @@
-# Loudness.WBSps.ca
+# M437-Loudness.WBSps.ca
 
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|
-| **M437 Loudness Scope** | PEAK LEVEL AND LOUDNESS OVER TIME | [#loudness](https://xtm.wbsps.ca/#loudness) | new module | [assembly](https://github.com/WardBeckSystems/Loudness.WBSps.ca/tree/main/assembly) |
-| **M437 Loudness VU** | LEFT AND RIGHT VU BESIDE THE SCALE | [#loudness](https://xtm.wbsps.ca/#loudness) | new module | [assembly](https://github.com/WardBeckSystems/VU.WBSps.ca/tree/main/assembly) |
+| **M437 Loudness Scope** | PEAK LEVEL AND LOUDNESS OVER TIME | [#loudness](https://xtm.wbsps.ca/#loudness) | new module | [assembly](https://github.com/WardBeckSystems/M437-Loudness.WBSps.ca/tree/main/assembly) |
+| **M437 Loudness VU** | LEFT AND RIGHT VU BESIDE THE SCALE | [#loudness](https://xtm.wbsps.ca/#loudness) | new module | [assembly](https://github.com/WardBeckSystems/M405-VU.WBSps.ca/tree/main/assembly) |
 <!-- /made:top -->
 
 The **M437** loudness meter of the Ward-Beck XTM: how loud a sound is to the ear, drawn over time. It holds:
@@ -77,7 +77,7 @@ the foot (the SCALE is too narrow for both).
 | M437 (top right of LOUDNESS) | A push opens and closes the chart settings. A hold (0.6 s) opens the circuit board, as on each module; its CHART SETTINGS key opens the same settings |
 | Maple leaf | A time receipt: an NTP answer from the Tap's chrony (red NRC, blue other server, grey unsynced) or, with no Tap, a COARSE HTTP Date check (grey). A hover shows it; a click pins the receipt card |
 | Green "N" | A Nielsen watermark that the Tap found. A hover shows it; a click pins its card |
-| Words on dark strips | The closed captions of the M5040C ([ANC](https://github.com/WardBeckSystems/ANC.WBSps.ca)), each received as ANC: it fades in at the time when it was said (the yellow time, with a thin line) and moves left with the trace. Where the scale squeezes, a newer row takes the place of an older one; hold the pointer on a thin line to read it. The drawer's "Closed Captions (ANC)" turns them off |
+| Words on dark strips | The closed captions of the M5040C ([ANC](https://github.com/WardBeckSystems/M5040-ANC.WBSps.ca)), each received as ANC: it fades in at the time when it was said (the yellow time, with a thin line) and moves left with the trace. Where the scale squeezes, a newer row takes the place of an older one; hold the pointer on a thin line to read it. The drawer's "Closed Captions (ANC)" turns them off |
 
 In the settings drawer:
 
