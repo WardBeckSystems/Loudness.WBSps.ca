@@ -12,7 +12,7 @@
       "meter": "page",
       "io": { "in": "audio", "out": "none" },
       "guide": [
-        "PICK an input on the console.",
+        "PUSH input key 1 to 4.",
         "HOLD the pointer on the chart for values.",
         "PUSH M437 to open the chart settings.",
         "PUSH the clock for the full screen clock.",
@@ -32,7 +32,7 @@
       "meter": "page",
       "io": { "in": "audio", "out": "none" },
       "guide": [
-        "PICK an input on the console.",
+        "PUSH input key 1 to 4.",
         "SET a 1 kHz tone to −18 dBFS.",
         "WATCH both VU needles stop at 0."
       ]
