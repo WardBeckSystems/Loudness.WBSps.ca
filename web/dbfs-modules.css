@@ -17,6 +17,7 @@
 .dbfs-frame > .dbfs-foot { height: 24px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; font: 800 0.62rem 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: 0.06em; color: var(--wbs-legend, #ea580c); }
 .dbfs-frame > .dbfs-foot > .wbs-screw { grid-column: 2; }
 .dbfs-frame > .dbfs-foot > span { grid-column: 3; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dbfs-frame-graph > .dbfs-foot > span { padding-right: 82px; } /* the clock key stands at the right end of the foot (clock-popup.css): the name stops before it */
 .dbfs-frame-scale > .wbs-mod-top > span:first-child, .dbfs-frame-scale > .dbfs-foot > span { display: none; }
 .dbfs-frame-scale > .wbs-mod-top { grid-template-columns: auto; justify-content: center; }
 .dbfs-frame-scale > .wbs-mod-top > span:last-child { display: none; }

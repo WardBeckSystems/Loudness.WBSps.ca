@@ -43,16 +43,17 @@ export function initCanvas(v: DbfsView): void {
   installKnobDefs();
   // Three modules: VU, SCALE and LOUDNESS (user, 2026-12-06: "the loudness analyzer should be modular now", "scale is
   // a module", "and the rest is one big modules", "SCALE and to the left of it a vertical VU meter"). The scope's one
-  // canvas is below SCALE and LOUDNESS, and their frames are on top of it (dbfs-modules.css).
+  // canvas is below SCALE and LOUDNESS, and their frames are on top of it (dbfs-modules.css). All three are the M437:
+  // the model number is top right (the SCALE is too narrow for it), the name at the foot.
   container.innerHTML = `<section class="wbs-mod ir-mod dbfs-vu-mod" aria-label="VU">
-      <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>VU</span></div>
+      <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M437</span></div>
       <div class="wbs-mod-grp ir-panel-grp">${panelHtml({ id: 'DBFSVU' }, DBFS_VU_PANEL, {})}</div>
       <div class="wbs-mod-does">VU</div>
     </section>${DBFS_TEMPLATE}`;
   const wrap = container.querySelector('.dbfs-canvas-wrapper');
   wrap?.insertAdjacentHTML('beforeend', `<div class="dbfs-mods" aria-hidden="true">
-      <div class="dbfs-frame dbfs-frame-scale"><div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>SCALE</span></div><div class="dbfs-foot"><i class="wbs-screw"></i><span>SCALE</span></div></div>
-      <div class="dbfs-frame dbfs-frame-graph"><div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>LOUDNESS</span></div><div class="dbfs-foot"><i class="wbs-screw"></i><span>LOUDNESS · ITU-R BS.1770</span></div></div>
+      <div class="dbfs-frame dbfs-frame-scale"><div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M437</span></div><div class="dbfs-foot"><i class="wbs-screw"></i><span>SCALE</span></div></div>
+      <div class="dbfs-frame dbfs-frame-graph"><div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M437</span></div><div class="dbfs-foot"><i class="wbs-screw"></i><span>LOUDNESS · ITU-R BS.1770</span></div></div>
     </div>`);
   v.vuNeedles = [...container.querySelectorAll('.dbfs-vu-mod .ir-vu-needle')];
 
