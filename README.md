@@ -28,10 +28,10 @@ the foot (the SCALE is too narrow for both).
 | Orange zone | The VU RANGE of the POD-22. It moves with the DR knob; its lines show while the DR is adjusted |
 | HUD | The values of each trace, LRA, MAX and CLIPS. Each checkbox turns its trace on or off. Drag it by its header. The dock key docks it |
 | Clock at the foot (the NOW key) | Opens the master clock |
-| M437 (top right of LOUDNESS) | A push opens and closes the chart settings |
+| M437 (top right of LOUDNESS) | A push opens and closes the chart settings. A hold (0.6 s) opens the circuit board, as on each module; its CHART SETTINGS key opens the same settings |
 | Maple leaf | A time receipt: an NTP answer from the Tap's chrony (red NRC, blue other server, grey unsynced) or, with no Tap, a COARSE HTTP Date check (grey). A hover shows it; a click pins the receipt card |
 | Green "N" | A Nielsen watermark that the Tap found. A hover shows it; a click pins its card |
-| Words on dark strips | The closed captions of the ACC-40 ([ANC](https://github.com/WardBeckSystems/ANC.WBSps.ca)), each received as ANC: it fades in at the time when it was said (the yellow time, with a thin line) and moves left with the trace. Where the scale squeezes, a newer row takes the place of an older one; hold the pointer on a thin line to read it. The drawer's "Closed Captions (ANC)" turns them off |
+| Words on dark strips | The closed captions of the M5040C ([ANC](https://github.com/WardBeckSystems/ANC.WBSps.ca)), each received as ANC: it fades in at the time when it was said (the yellow time, with a thin line) and moves left with the trace. Where the scale squeezes, a newer row takes the place of an older one; hold the pointer on a thin line to read it. The drawer's "Closed Captions (ANC)" turns them off |
 
 In the settings drawer:
 
