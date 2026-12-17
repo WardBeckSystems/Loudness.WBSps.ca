@@ -1,5 +1,12 @@
 # Loudness.WBSps.ca
 
+<!-- made:top -->
+| Module | What it does | Live module | Archive document | Core code |
+|---|---|---|---|---|
+| **M437 Loudness Scope** | PEAK LEVEL AND LOUDNESS OVER TIME | [#loudness](https://xtm.wbsps.ca/#loudness) | new module | [assembly](https://github.com/WardBeckSystems/Loudness.WBSps.ca/tree/main/assembly) |
+| **M437 Loudness VU** | LEFT AND RIGHT VU BESIDE THE SCALE | [#loudness](https://xtm.wbsps.ca/#loudness) | new module | [assembly](https://github.com/WardBeckSystems/VU.WBSps.ca/tree/main/assembly) |
+<!-- /made:top -->
+
 The **M437** loudness meter of the Ward-Beck XTM: how loud a sound is to the ear, drawn over time. It holds:
 
 - The ITU-R BS.1770 K-weighting (a high shelf and a high pass) and the momentary (400 ms) and short-term (3 s) LUFS
@@ -8,7 +15,46 @@ The **M437** loudness meter of the Ward-Beck XTM: how loud a sound is to the ear
 
 The XTM shows the scope under **ANALYZERS → LOUDNESS**. The Tap has no loudness code: the browser measures LUFS.
 
+## Front
+
+<!-- made:front -->
+<img src="docs/front.png" alt="The front of the M437 Loudness Scope" height="420">
+<img src="docs/front-m437-vu.png" alt="The front of the M437 Loudness VU" height="420">
+<!-- /made:front -->
+
+## In its bucket
+
+<!-- made:bucket -->
+<img src="docs/bucket.png" alt="The whole bucket: LOUDNESS in the XTM" width="100%">
+<!-- /made:bucket -->
+
+## Its board
+
+<!-- made:board -->
+Hold the model number M437 for 0.6 s: the board opens.
+
+<img src="docs/pcb.png" alt="The board: IN, GUIDE, CIRCUIT, SETTINGS, OUT" width="100%">
+<!-- /made:board -->
+
 ## How to use
+
+<!-- made:use -->
+Open the XTM at [#loudness](https://xtm.wbsps.ca/#loudness).
+
+**M437 Loudness Scope**
+
+1. PICK an input on the console.
+2. HOLD the pointer on the chart for values.
+3. PUSH M437 to open the chart settings.
+4. PUSH the clock for the full screen clock.
+5. WATCH the LOUDNESS trace rise with the sound.
+
+**M437 Loudness VU**
+
+1. PICK an input on the console.
+2. SET a 1 kHz tone to −18 dBFS.
+3. WATCH both VU needles stop at 0.
+<!-- /made:use -->
 
 The steps are in [module.json](module.json). Play a sound into the console, then read the
 chart: the level traces show peaks (dBFS), and M, S and I show the loudness (LUFS). M is the last 0.4 s, S the last 3 s, and
@@ -44,19 +90,166 @@ In the settings drawer:
 | CLEAR | Empties the history and resets the integrated loudness and the LRA |
 | Fade, 0 dBFS line, hover HUD, dock, cursor line, phase | Display options |
 
+## Ins and outs
+
+<!-- made:io -->
+In: audio; out: nothing.
+
+It runs in the page of the XTM: no engine in the Audio Tap, so no MXL flow of its own.
+<!-- /made:io -->
+
 ## API
 
 The scope uses no Tap API of its own. It reads the XTM's meter frames, the NTP service, the BPM feed
 (`src/app/bpm-feed.ts`) and the watermark feed (`src/app/watermark-feed.ts`).
 
+## Hooks and handles
+
+<!-- made:hooks -->
+### Face
+
+<details>
+<summary>121 exports</summary>
+
+| Export | File | What it is |
+|---|---|---|
+| `hoverCaption(x, y)` | [web/dbfs/caption-marks.ts](web/dbfs/caption-marks.ts) | Sets the row below the pointer at (x, y), and tells if there is one. |
+| `drawCaptionMarks(v, ctx, L, nowMs)` | [web/dbfs/caption-marks.ts](web/dbfs/caption-marks.ts) | Draws the received caption rows. |
+| `bindCaptureControls(v)` | [web/dbfs/capture-controls.ts](web/dbfs/capture-controls.ts) | Connects the time-scale keys, the length and speed sliders and CLEAR. |
+| `const CAPTURE_STEPS` | [web/dbfs/capture-steps.ts](web/dbfs/capture-steps.ts) | The steps of the capture length, 10 s … 5 min. |
+| `const SPEED_STEPS` | [web/dbfs/capture-steps.ts](web/dbfs/capture-steps.ts) | The steps of the capture speed (60, 120, 240, 480, 960 FPS). |
+| `sliderToSeconds(val)` | [web/dbfs/capture-steps.ts](web/dbfs/capture-steps.ts) | Gives the capture length in seconds for a slider position. |
+| `secondsToSlider(sec)` | [web/dbfs/capture-steps.ts](web/dbfs/capture-steps.ts) | Gives the slider position nearest to a capture length in seconds. |
+| `formatDuration(sec)` | [web/dbfs/capture-steps.ts](web/dbfs/capture-steps.ts) | Gives the label of a capture length (for example '1 min 30'). |
+| `bindDisplayOptions(v)` | [web/dbfs/display-options.ts](web/dbfs/display-options.ts) | Connects each display option. |
+| `sampleCurve(v, L, win, hist, histNorm, out)` | [web/dbfs/draw-curve.ts](web/dbfs/draw-curve.ts) | Samples one history trace: one y for each fixed pixel column, from maxX (c = 0) to the left (c = numCols). |
+| `drawCurve(v, ctx, L, win, hist, strokeCol, fillCol, lineW, doFill, _fadeChannels, histNorm)` | [web/dbfs/draw-curve.ts](web/dbfs/draw-curve.ts) | Draws one history trace on a 2D context, one point for each fixed pixel column (sampleCurve), with an optional fill to the floor. |
+| `glScope(v)` | [web/dbfs/gl-traces.ts](web/dbfs/gl-traces.ts) | Gives the GPU state of the scope, or null for the 2D path. |
+| `glShow(s, on)` | [web/dbfs/gl-traces.ts](web/dbfs/gl-traces.ts) | Shows or hides the stacked layers (a DOM write only on a change). |
+| `glBegin(s, L)` | [web/dbfs/gl-traces.ts](web/dbfs/gl-traces.ts) | Starts the GPU layer of W × H device px (cleared to transparent). |
+| `glUnder(s, v, L, capSec, beta, logBetaDenom)` | [web/dbfs/gl-traces.ts](web/dbfs/gl-traces.ts) | Draws the under layer when its key changed: the translucent background and the time axis, drawn on the off-screen copy and then copied once into the page. |
+| `glCurve(s, v, L, win, hist, stroke, fill, lineW, doFill, histNorm)` | [web/dbfs/gl-traces.ts](web/dbfs/gl-traces.ts) | Draws one history trace on the GPU: the line, then the fill to the floor, as drawCurve does on a 2D context. |
+| `glPhase(s, v, L, win, mc)` | [web/dbfs/gl-traces.ts](web/dbfs/gl-traces.ts) | Draws the phase plot on the GPU: the band, its dashed guide lines, the trace's line and its solid fill from 0° up. |
+| `drawGraph(v, L, direct)` | [web/dbfs/graph.ts](web/dbfs/graph.ts) | Draws the graph layer and gives the context it drew on: the shown canvas itself on the GPU path when `direct` (no text to draw in this frame), else the … |
+| `const LIME_DB` | [web/dbfs/grid-levels.ts](web/dbfs/grid-levels.ts) | The level of the lime line: −18 dBFS (0 VU). |
+| `const GRID_DBS` | [web/dbfs/grid-levels.ts](web/dbfs/grid-levels.ts) | The grid levels: a standard 6 dB step, +6 … −60. |
+| `hintOf(g)` | [web/dbfs/grid-levels.ts](web/dbfs/grid-levels.ts) | Gives the industry hint of a level in brackets ("(BROADCAST)", "(0 VU)" …), or '' for a plain number. |
+| `activeGridDbs(v)` | [web/dbfs/grid-levels.ts](web/dbfs/grid-levels.ts) | Gives the levels that show. |
+| `allocHistories(v, n)` | [web/dbfs/history.ts](web/dbfs/history.ts) | Makes each history ring buffer again with n entries (levels at −60, phase at +1). |
+| `resizeBuffer(v, newSize)` | [web/dbfs/history.ts](web/dbfs/history.ts) | Changes the size of the ring buffers and empties them. |
+| `clearHistory(v)` | [web/dbfs/history.ts](web/dbfs/history.ts) | Empties the history, the envelopes, the maxima and the clip counts. |
+| `pushSample(v, dbL, dbR, lufsM, lufsS, phase, dbSum, dbDiff, lufsI)` | [web/dbfs/history.ts](web/dbfs/history.ts) | Adds the current levels to the history at the capture speed, with a peak envelope on each trace. |
+| `bindHudDrag(v, container)` | [web/dbfs/hud-drag.ts](web/dbfs/hud-drag.ts) | Lets a pointer or a finger drag the HUD by its header, kept in the wrapper. |
+| `updateHudReadout(v, live, bufLen)` | [web/dbfs/hud-readout.ts](web/dbfs/hud-readout.ts) | Writes the newest values into the HUD rows, the time scale (or the signal-loss warning) and the clip count. |
+| `drawSignalLossWarning(v, ctx, L, now)` | [web/dbfs/hud-readout.ts](web/dbfs/hud-readout.ts) | Draws the flashing warning on the scope after 10 s without a signal. |
+| `const TRACE_TOGGLES` | [web/dbfs/hud-toggles.ts](web/dbfs/hud-toggles.ts) | Each trace flag, its localStorage key and the id of its drawer checkbox. |
+| `queryHudElements(v, container)` | [web/dbfs/hud-toggles.ts](web/dbfs/hud-toggles.ts) | Keeps the HUD's readouts, checkboxes and rows on the view. |
+| `updateTraceToggles(v)` | [web/dbfs/hud-toggles.ts](web/dbfs/hud-toggles.ts) | Sets the HUD checkboxes, the dim HUD rows and the drawer checkboxes from the trace flags. |
+| `bindHudTraceToggles(v)` | [web/dbfs/hud-toggles.ts](web/dbfs/hud-toggles.ts) | Connects the HUD checkboxes: a change sets the trace, saves it and syncs each checkbox. |
+| `bindDrawerTraceToggles(v)` | [web/dbfs/hud-toggles.ts](web/dbfs/hud-toggles.ts) | Connects the drawer's trace checkboxes. |
+| `initCanvas(v)` | [web/dbfs/init-canvas.ts](web/dbfs/init-canvas.ts) | Builds the scope's DOM, keeps its elements, and connects each control and input. |
+| `cachedLayer(owner, name, key, w, h, build)` | [web/dbfs/layer-cache.ts](web/dbfs/layer-cache.ts) | Gives the layer `name` of `owner`, w × h device px, drawn by build when the key changed (or the first time); null when no 2D context can be had. |
+| `computeLayout(v)` | [web/dbfs/layout.ts](web/dbfs/layout.ts) | Calculates the geometry of this frame. |
+| `drawCursorTrace(v, ctx, L)` | [web/dbfs/leading-edge.ts](web/dbfs/leading-edge.ts) | Draws the dashed cursor line at the pointer (requirement 5). |
+| `drawLeadingDots(v, ctx, L)` | [web/dbfs/leading-edge.ts](web/dbfs/leading-edge.ts) | Draws a dot for the current value of each trace that is on, at the right edge. |
+| `extractLiveLevels(levels)` | [web/dbfs/live-levels.ts](web/dbfs/live-levels.ts) | Gets the live levels from a telemetry frame. |
+| `trackSignal(v, levels, live, now)` | [web/dbfs/live-levels.ts](web/dbfs/live-levels.ts) | Records if a signal is present. |
+| `zeroVuDbfs()` | [web/dbfs/loudness-zone.ts](web/dbfs/loudness-zone.ts) | Gives 0 VU in dBFS from the DR's reading (−18 when the model is not ready). |
+| `drawLoudnessZone(ctx, L, mc)` | [web/dbfs/loudness-zone.ts](web/dbfs/loudness-zone.ts) | Draws the orange zone, and its threshold lines while the DR is adjusted. |
+| `drawMinuteMarkers(v, ctx, L, nowMs)` | [web/dbfs/minute-markers.ts](web/dbfs/minute-markers.ts) | Draws a vertical line with sparkles at each minute (:00 s) on the timeline. |
+| `drawNtpDots(v, ctx, L, nowMs)` | [web/dbfs/ntp-dots.ts](web/dbfs/ntp-dots.ts) | Draws a maple leaf on the timeline at each time receipt, and records each leaf for the hit test. |
+| `class NtpReceiptCardController` | [web/dbfs/ntp-receipt-card.ts](web/dbfs/ntp-receipt-card.ts) | Controls the NTP receipt card on the scope (floating or pinned). |
+| `const ntpReceiptCard` | [web/dbfs/ntp-receipt-card.ts](web/dbfs/ntp-receipt-card.ts) | The one NTP receipt card of the scope. |
+| `createDarkPalette()` | [web/dbfs/palette-dark.ts](web/dbfs/palette-dark.ts) | Gives a new copy of the dark palette. |
+| `const PAL_MC_DARK` | [web/dbfs/palette-mccurdy-dark.ts](web/dbfs/palette-mccurdy-dark.ts) | The McCurdy dark colours. |
+| `const PAL_MC` | [web/dbfs/palette-mccurdy.ts](web/dbfs/palette-mccurdy.ts) | The McCurdy light colours. |
+| `const PAL_MXL` | [web/dbfs/palette-mxl.ts](web/dbfs/palette-mxl.ts) | The MXL colours. |
+| `const PAL_WBS_CA` | [web/dbfs/palette-wbs-ca.ts](web/dbfs/palette-wbs-ca.ts) | The Ward-Beck.ca colours. |
+| `applyThemePalette(v)` | [web/dbfs/palette.ts](web/dbfs/palette.ts) | Sets v.PAL for the page's theme and gives true for a light background. |
+| `phaseBand(L)` | [web/dbfs/phase-plot.ts](web/dbfs/phase-plot.ts) | The geometry of the phase band: its top and bottom y, and the change from degrees to y. |
+| `const phaseColour` | [web/dbfs/phase-plot.ts](web/dbfs/phase-plot.ts) | Gives the colour of the phase trace and its scale. |
+| `drawPhaseScale(v, ctx, L, mc)` | [web/dbfs/phase-plot.ts](web/dbfs/phase-plot.ts) | Draws the band, the guide lines and the scale, under the trace. |
+| `drawPhaseLabels(v, ctx, L)` | [web/dbfs/phase-plot.ts](web/dbfs/phase-plot.ts) | Draws the three labels of the phase scale (180° PHASE, 90°, 0°) from a cached sprite. |
+| `drawPhaseLabelsOver(v, ctx, L)` | [web/dbfs/phase-plot.ts](web/dbfs/phase-plot.ts) | Draws the 90° and 0° labels again, on top of the fill. |
+| `samplePhase(v, L, win, out)` | [web/dbfs/phase-plot.ts](web/dbfs/phase-plot.ts) | Samples the phase trace: one y for each pixel column from maxX (c = 0) to minX, written into out (grown when short). |
+| `drawPhasePlot(v, ctx, L, win, mc)` | [web/dbfs/phase-plot.ts](web/dbfs/phase-plot.ts) | Draws the phase band, its scale and the phase trace with a solid fill, on a 2D context. |
+| `bindPointerInput(v, wrapper)` | [web/dbfs/pointer-input.ts](web/dbfs/pointer-input.ts) | Connects the pointer move, click, leave and wheel events of the canvas wrapper. |
+| `const PYR_LEVELS` | [web/dbfs/pyramid.ts](web/dbfs/pyramid.ts) | The number of pyramid levels (blocks of max. 16384 samples). |
+| `pyrSources(v)` | [web/dbfs/pyramid.ts](web/dbfs/pyramid.ts) | Gives the history arrays that have a pyramid. |
+| `pyrReset(v)` | [web/dbfs/pyramid.ts](web/dbfs/pyramid.ts) | Makes the pyramids again, empty. |
+| `pyrPush(v)` | [web/dbfs/pyramid.ts](web/dbfs/pyramid.ts) | Adds the sample at v.head to each block level. |
+| `rawAt(v, hist, a)` | [web/dbfs/pyramid.ts](web/dbfs/pyramid.ts) | Gives the raw sample at the absolute index a (linear interpolation, kept in the buffer). |
+| `blockAt(v, hist, l, b, useMean)` | [web/dbfs/pyramid.ts](web/dbfs/pyramid.ts) | Gives the value (max. or mean) of block b at level l, kept in the valid blocks. |
+| `levelAt(v, hist, l, a, useMean)` | [web/dbfs/pyramid.ts](web/dbfs/pyramid.ts) | Gives level l at the absolute position a (interpolated between the centres of the blocks). |
+| `pyrSample(v, hist, a, samplesPerPx, pos, meanOnly)` | [web/dbfs/pyramid.ts](web/dbfs/pyramid.ts) | Gives a trilinear sample: level f = log2(samples per pixel) + extra blur, mixed between the two nearest levels. pos = 0 (newest, right) … 1 (oldest, left). |
+| `drawReferenceLines(v, ctx, L, grid, mc)` | [web/dbfs/reference-lines.ts](web/dbfs/reference-lines.ts) | Draws the solid reference lines and their labels on top of the graph, with low contrast. |
+| `renderFrame(v, _model, levels)` | [web/dbfs/render.ts](web/dbfs/render.ts) | Renders one frame of the scope. |
+| `drawSampleScope(v, L)` | [web/dbfs/sample-scope.ts](web/dbfs/sample-scope.ts) | Draws the SAMPLES view from the sample tap, or NO AUDIO. |
+| `loadSavedScopeOptions()` | [web/dbfs/saved-options.ts](web/dbfs/saved-options.ts) | Reads the saved options. |
+| `drawSparkle(ctx, cx, cy, size, opacity, col, rot)` | [web/dbfs/sparkle.ts](web/dbfs/sparkle.ts) | Draws a sparkle (✦): a star with four points, at (cx, cy), with an optional rotation. |
+| `const DBFS_TEMPLATE` | [web/dbfs/template.ts](web/dbfs/template.ts) | The scope's HTML. |
+| `const TIME_LABEL_PX` | [web/dbfs/time-axis-band.ts](web/dbfs/time-axis-band.ts) | The size of the time labels, in CSS px. |
+| `const TIME_LABEL_GAP_PX` | [web/dbfs/time-axis-band.ts](web/dbfs/time-axis-band.ts) | The gap between the axis line and the top of the labels, in CSS px. |
+| `timeAxisBand(padT, plotH, dpr)` | [web/dbfs/time-axis-band.ts](web/dbfs/time-axis-band.ts) | Gives the top and the bottom of the band of the time labels, in device px. |
+| `drawTimeAxis(v, ctx, L, capSec, beta, logBetaDenom)` | [web/dbfs/time-axis.ts](web/dbfs/time-axis.ts) | Draws the time axis of the current time scale. |
+| `timeAxisKey(v, capSec, beta, logBetaDenom)` | [web/dbfs/time-axis.ts](web/dbfs/time-axis.ts) | Gives a key of what drawTimeAxis would draw now: the mode, the span and each label. |
+| `const TIME_MODE_LIN` | [web/dbfs/time-mode-lin.ts](web/dbfs/time-mode-lin.ts) | The LINEAR time scale: 6 ticks at equal distances, with vertical grid lines. |
+| `const TIME_MODE_LOG` | [web/dbfs/time-mode-log.ts](web/dbfs/time-mode-log.ts) | The LOGARITHMIC time scale: 6 ticks, no vertical grid lines. |
+| `const TIME_MODE_SAMPLES` | [web/dbfs/time-mode-samples.ts](web/dbfs/time-mode-samples.ts) | The SAMPLES time scale. |
+| `const TIME_MODE_SUPER_LOG` | [web/dbfs/time-mode-super-log.ts](web/dbfs/time-mode-super-log.ts) | The SUPER TRANSIENT LOG time scale: 6 ticks, no vertical grid lines. |
+| `timeModeSpec(mode)` | [web/dbfs/time-modes.ts](web/dbfs/time-modes.ts) | Gives the time scale of a mode. |
+| `isWarpedMode(mode)` | [web/dbfs/time-modes.ts](web/dbfs/time-modes.ts) | Gives true when x has the beta log warp ('log' and 'super_log'). |
+| `formatTimeOfDay(secAgo)` | [web/dbfs/time-modes.ts](web/dbfs/time-modes.ts) | Gives the time of day secAgo seconds ago (for example 21:15:30). |
+| `const fadeInfo` | [web/dbfs/trace-styles.ts](web/dbfs/trace-styles.ts) | The parts of each fade gradient that fadeGrad made. |
+| `computeTraceStyles(v, ctx, L)` | [web/dbfs/trace-styles.ts](web/dbfs/trace-styles.ts) | Gives the paints of the traces for this frame. |
+| `computeTraceWindow(v, L, capSec, beta, logBetaDenom)` | [web/dbfs/trace-window.ts](web/dbfs/trace-window.ts) | Gives the window of this frame, or null when fewer than 2 samples show (nothing to draw). |
+| `kAtX(v, L, win, x)` | [web/dbfs/trace-window.ts](web/dbfs/trace-window.ts) | Gives the sample position k (0 = the oldest that shows) at screen x, and the warp coordinate u (0 in linear mode). |
+| `drawTraces(v, ctx, L, win, s, mc, gl)` | [web/dbfs/traces.ts](web/dbfs/traces.ts) | Draws each trace that is on, from the back to the front: on the GPU when gl is given (gl-traces.ts, XTM.WBSps.ca#113), else on the 2D context. |
+| `setDocked(v, docked)` | [web/dbfs/view-settings.ts](web/dbfs/view-settings.ts) | Docks or floats the HUD, saves the choice and updates the dock key. |
+| `setBeta(v, b)` | [web/dbfs/view-settings.ts](web/dbfs/view-settings.ts) | Sets the log warp (beta, min. 1). |
+| `setTimeMode(v, mode)` | [web/dbfs/view-settings.ts](web/dbfs/view-settings.ts) | Sets the time scale and updates its keys. |
+| `setCaptureLength(v, seconds)` | [web/dbfs/view-settings.ts](web/dbfs/view-settings.ts) | Sets the capture length (1 s … the max.) and updates its slider and label. |
+| `handleResize(v, box?)` | [web/dbfs/view-settings.ts](web/dbfs/view-settings.ts) | Sizes the canvases to the scope's box (max. 2 device pixels for each CSS pixel). |
+| `alignVuZero(v, L)` | [web/dbfs/vu-align.ts](web/dbfs/vu-align.ts) | Gives the VU module the height of 0 VU, in px from the top of its panel. |
+| `const watermarkCard` | [web/dbfs/watermark-card.ts](web/dbfs/watermark-card.ts) | The one watermark card of the scope. |
+| `setHoveredWatermark(d)` | [web/dbfs/watermark-marks.ts](web/dbfs/watermark-marks.ts) | Sets the hovered detection. |
+| `watermarkHit(x, y)` | [web/dbfs/watermark-marks.ts](web/dbfs/watermark-marks.ts) | Gives the marker at (x, y), or null. |
+| `drawWatermarkMarks(v, ctx, L, nowMs)` | [web/dbfs/watermark-marks.ts](web/dbfs/watermark-marks.ts) | Draws a line and an 'N' flag for each detection in the capture window. |
+| `drawZoomOverlay(v, ctx, L)` | [web/dbfs/zoom-overlay.ts](web/dbfs/zoom-overlay.ts) | Draws the zoom badge for 1.9 s after a zoom, or the scroll hint while the pointer is on the lime line. |
+| `class DbfsView` | [web/dbfs-view.ts](web/dbfs-view.ts) | The dBFS and ITU-R BS.1770 / EBU R128 loudness scope: a strip chart of the peak dBFS of L and R and the loudness (momentary and short-term LUFS), −60 … +6 dBFS. |
+| `computeKWeightingCoefficients(engine, fs)` | [web/dsp/k-weighting.ts](web/dsp/k-weighting.ts) | Calculates the K-weighting coefficients for the sample rate fs and writes them into the engine. |
+| `kShelfStep(engine, s, x)` | [web/dsp/k-weighting.ts](web/dsp/k-weighting.ts) | Filters one sample through K-weighting stage 1 (the high shelf). |
+| `kHighPassStep(engine, s, x)` | [web/dsp/k-weighting.ts](web/dsp/k-weighting.ts) | Filters one sample through K-weighting stage 2 (the RLB high pass). |
+| `const LUFS_ABSOLUTE_GATE_Z` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | The absolute gate: the mean square of −70 LUFS. |
+| `computeLufsTimeConstants(engine, fs)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Calculates the integrator factors of M (400 ms) and S (3000 ms) for blocks of 1024 samples. |
+| `toLufs(z)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Changes a mean-square energy to LUFS, with a floor of −60 LUFS. |
+| `accumulateIntegrated(st, blockTotalZ)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Adds the energy of one block to the integrated accumulator. |
+| `integratedLufs(st)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Gives the gated integrated loudness, or −Infinity before the first gated block. |
+| `const LRA_STEP_SEC` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | The time between two short-term values in the LRA history (s). |
+| `const LRA_HISTORY_MAX` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | The most values in the LRA history: 5 min at 10 values each second. |
+| `const LRA_RELATIVE_GATE_LU` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | The LRA relative gate (LU below the mean of the history). |
+| `pushShortTerm(st, lufsS, blockSec)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Adds the short-term loudness of one block of `blockSec` seconds. |
+| `loudnessRange(st)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Gives the loudness range (LU, EBU Tech 3342): p95 − p10 of the short-term values above the relative gate (−20 LU below their mean energy). |
+| `integrateMomentaryShort(engine, zBlockL, zBlockR, hasSignal, frames)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Moves the M and S mean-square integrators (the JavaScript path) forward by one block of `frames` samples. |
+| `clearLufsAccumulators(st)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Clears the JavaScript M, S, I and LRA accumulators. |
+| `resetLoudness(engine)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Resets the BS.1770 integrated loudness and the LRA accumulators, in JavaScript and in the WebAssembly DSP. |
+| `initScopeOptions(ctx)` | [web/settings/scope-options.ts](web/settings/scope-options.ts) | Connects the scope's CLEAR, the log-warp select and the time-scale select to the dBFS view. |
+
+</details>
+
+`data-*` handles (the code looks for them): `data-gl`, `data-wm`.
+<!-- /made:hooks -->
+
 ## Build with it
 
-The JavaScript functions take the engine as a plain object, so they run with no page and no audio card. This gives the
-loudness of 1 s of a 1 kHz tone at −18 dBFS on the left and right channels, −18 LUFS:
+<!-- made:build -->
+The example [docs/example.ts](docs/example.ts):
 
 ```ts
-import { computeKWeightingCoefficients, kShelfStep, kHighPassStep } from './Loudness.WBSps.ca/web/dsp/k-weighting';
-import { toLufs } from './Loudness.WBSps.ca/web/dsp/loudness';
+// The loudness of 1 s of a 1 kHz tone at -18 dBFS on the left and right channels: -18 LUFS.
+// The functions take the engine as a plain object, so they run with no page and no audio card.
+import { computeKWeightingCoefficients, kShelfStep, kHighPassStep } from '../web/dsp/k-weighting';
+import { toLufs } from '../web/dsp/loudness';
 
 const fs = 48000, engine: any = {};
 computeKWeightingCoefficients(engine, fs);
@@ -69,13 +262,41 @@ for (let i = 0; i < fs; i++) {
 console.log(toLufs(2 * z).toFixed(1)); // two channels: -18.0
 ```
 
+Build and test:
+
+```sh
+# the face, in the XTM
+git clone --recurse-submodules https://github.com/WardBeckSystems/XTM.WBSps.ca && cd XTM.WBSps.ca
+npm install && npx vite
+```
+<!-- /made:build -->
+
 Build it with any TypeScript bundler, in the folder that holds this repo and the XTM's `src/`.
 
 ## Reuse it
 
+<!-- made:reuse -->
+- **As a face**: the XTM mounts this repo as `Loudness.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/app.ts`):
+
+  ```ts
+  import { DbfsView } from '../Loudness.WBSps.ca/web/dbfs-view';
+  ```
+- **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
+<!-- /made:reuse -->
+
 - **The measurement:** `web/dsp/` (JavaScript) or `assembly/` (AssemblyScript, one function per file). The two give the same
   values. The XTM's `src/` gives only types to `web/dsp/`.
 - **The chart:** the `DbfsView` class in `web/dbfs-view.ts`. It needs the XTM's `src/` (the panel kit, the feeds, the themes).
+
+## Test
+
+<!-- made:test -->
+The tests and the procedure by hand: [TEST.md](TEST.md). From the XTM's folder:
+
+```sh
+node tools/module-test.mjs Loudness.WBSps.ca
+```
+<!-- /made:test -->
 
 ## Files
 
