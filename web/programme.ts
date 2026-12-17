@@ -28,6 +28,8 @@ export interface Programme {
   gated: boolean;
   blocks: number;
   dialnorm: number;
+  /** Where dialnorm comes from: "M429 LINK n" (the AC-3 stream it sends from this flow) or "SET". */
+  dialnorm_from: string;
   /** The dialnorm that agrees with the reading. */
   dialnorm_for: number | null;
   /** dialnorm within ±2 dB of PROGRAMME (A/85 section 6); null before a reading. */
