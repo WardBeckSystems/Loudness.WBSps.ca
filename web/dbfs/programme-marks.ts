@@ -1,0 +1,118 @@
+/*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * The A/85 PROGRAMME loudness on the scope (programme.ts): where someone spoke, the PROGRAMME trace, and the dialnorm
+ * line with its AGREE lamp.
+ *
+ * Why: the user asked for it on the loudness over time (user, 2026-12-17). A/85:2026-07 measures long-form content by
+ * its dialogue (5.1.1, 5.2.2); dialnorm should agree with it within ±2 dB (section 6, 7.1).
+ *
+ * - A green band along the foot of the plot: the phrases in which Whisper heard words. Only those blocks count.
+ * - The PROGRAMME trace, in the theme's ink (textCyan): its value each second, the whole programme so far (it settles 12 s late, for Whisper).
+ * - The dialnorm line, dashed, at −dialnorm: green when it agrees with PROGRAMME, red when not, grey before a reading.
+ *   At its right end a small lamp and a label: PROGRAMME, and DN with the dialnorm. Under 8 % speech the label says
+ *   FULL MIX (5.2.5).
+ *
+ * Used by: render.ts.
+ */
+import type { DbfsView } from '../dbfs-view';
+import type { ScopeLayout } from './layout';
+import { isWarpedMode } from './time-modes';
+import { programme } from '../programme';
+
+const SPEECH = 'rgba(16, 185, 129, 0.55)';
+const GREEN = '#10b981', RED = '#ef4444', GREY = 'rgba(160, 160, 160, 0.7)';
+
+/** The labels, drawn once each (no text on the scope's canvas, XTM#98, #113). */
+const labels = new Map<string, HTMLCanvasElement>();
+
+function label(text: string, col: string, px: number, dpr: number): HTMLCanvasElement | null {
+  const key = `${text}|${col}|${px}`;
+  let c = labels.get(key);
+  if (c) return c;
+  c = document.createElement('canvas');
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const font = `600 ${px}px ui-monospace, "SF Mono", monospace`;
+  const pad = Math.round(4 * dpr), lamp = Math.round(px * 0.7);
+  g.font = font;
+  c.width = Math.ceil(g.measureText(text).width + lamp + pad * 3);
+  c.height = Math.round(px * 1.5);
+  g.fillStyle = 'rgba(0, 0, 0, 0.72)';
+  g.beginPath();
+  g.roundRect(0, 0, c.width, c.height, 2 * dpr);
+  g.fill();
+  g.fillStyle = col;
+  g.beginPath();
+  g.arc(pad + lamp / 2, c.height / 2, lamp / 2, 0, Math.PI * 2);
+  g.fill();
+  g.font = font;
+  g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff';
+  g.fillText(text, pad * 2 + lamp, c.height / 2 + dpr * 0.5);
+  if (labels.size > 40) labels.delete(labels.keys().next().value!);
+  labels.set(key, c);
+  return c;
+}
+
+/** Gives the label of the reading: "PROGRAMME −23.8  DN 24", or FULL MIX under 8 % speech. */
+export function readingText(lkfs: number | null, gated: boolean, dialnorm: number): string {
+  const v = lkfs === null ? '--.-' : lkfs.toFixed(1).replace('-', '−');
+  return `${gated ? 'PROGRAMME' : 'FULL MIX'} ${v}  DN ${dialnorm}`;
+}
+
+/** Draws the overlay. Why: renderFrame calls it for each frame. */
+export function drawProgrammeMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, nowMs: number): void {
+  const p = programme.p;
+  if (!p || !p.flow) return;
+  const { dpr, padL, padT, plotW, plotH, maxX, dbToY } = L;
+  const capSec = v.getActiveSpanSec();
+  const beta = v.beta || (v.timeMode === 'super_log' ? 60 : 15);
+  const logBetaDenom = v.logBetaDenom || Math.log(1 + beta);
+  const warped = isWarpedMode(v.timeMode);
+  const xOf = (at: number): number => {
+    const tau = Math.max(0, Math.min(1, (nowMs - programme.localMs(at)) / 1000 / capSec));
+    return padL + plotW * (1 - (!warped ? tau : tau <= 0.00001 ? 0 : Math.log(1 + beta * tau) / logBetaDenom));
+  };
+  const old = (t: number): boolean => nowMs - programme.localMs(t) > capSec * 1000;
+  ctx.save();
+
+  // Where someone spoke: a band along the foot of the plot.
+  const bandH = Math.max(3, Math.round(4 * dpr));
+  ctx.fillStyle = SPEECH;
+  for (const [a, e] of p.marks) {
+    if (old(e)) continue;
+    const x1 = xOf(a), x0 = xOf(e);
+    ctx.fillRect(Math.min(x0, x1), padT + plotH - bandH, Math.max(1, Math.abs(x1 - x0)), bandH);
+  }
+
+  // The PROGRAMME trace.
+  ctx.strokeStyle = v.PAL.textCyan ?? '#ffffff';
+  ctx.lineWidth = 1.5 * dpr;
+  ctx.beginPath();
+  let pen = false;
+  for (const [t, l] of p.history) {
+    if (old(t) || l === null) { pen = false; continue; }
+    const x = xOf(t), y = dbToY(l);
+    if (pen) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    pen = true;
+  }
+  ctx.stroke();
+
+  // The dialnorm line and its lamp.
+  const col = p.agree === null ? GREY : p.agree ? GREEN : RED;
+  const y = Math.round(dbToY(-p.dialnorm)) + 0.5;
+  ctx.strokeStyle = col;
+  ctx.lineWidth = dpr;
+  ctx.setLineDash([6 * dpr, 4 * dpr]);
+  ctx.globalAlpha = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(padL, y);
+  ctx.lineTo(maxX, y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+  const px = Math.round(Math.max(10, Math.min(14, plotH / dpr / 28)) * dpr);
+  const c = label(readingText(p.programme, p.gated, p.dialnorm), col, px, dpr);
+  if (c) ctx.drawImage(c, Math.round(maxX - c.width - 4 * dpr), Math.round(Math.min(padT + plotH - c.height - bandH - 2 * dpr, y + 3 * dpr)));
+  ctx.restore();
+}

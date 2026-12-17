@@ -31,6 +31,7 @@ import { ntpReceiptCard } from './ntp-receipt-card';
 import { watermarkCard } from './watermark-card';
 import { captions } from '../../../src/app/captions-feed';
 import { watermarkFeed } from '../../../src/app/watermark-feed';
+import { programme } from '../programme';
 
 /**
  * Builds the scope's DOM, keeps its elements, and connects each control and input.
@@ -84,6 +85,7 @@ export function initCanvas(v: DbfsView): void {
     watermarkCard.init(wrapper);
     watermarkFeed.start(wrapper);
     captions.watch(wrapper);
+    programme.watch(wrapper);
   }
 
   // Measure now only without a ResizeObserver. Why: at launch this getBoundingClientRect forced the first layout of the

@@ -100,8 +100,46 @@ It runs in the page of the XTM: no engine in the Audio Tap, so no MXL flow of it
 
 ## API
 
-The scope uses no Tap API of its own. It reads the XTM's meter frames, the NTP service, the BPM feed
-(`src/app/bpm-feed.ts`) and the watermark feed (`src/app/watermark-feed.ts`).
+The scope reads the XTM's meter frames, the NTP service, the BPM feed (`src/app/bpm-feed.ts`), the watermark feed
+(`src/app/watermark-feed.ts`) and its own Tap API, `/api/programme` (below).
+
+## PROGRAMME loudness and dialnorm (ATSC A/85)
+
+ATSC A/85:2026-07 measures long-form content by its dialogue: BS.1770 with the absolute gate of −70 LKFS, **no
+relative gate**, and only the blocks in which someone speaks (A/85 5.1.1, 5.2.2, 5.2.4). Under 8 % speech the full mix
+stands in (5.2.5). The dialnorm of the AC-3 stream should agree with the reading within ±2 dB (section 6, 7.1). Papers:
+[ATSC A/85](https://www.atsc.org/atsc-documents/a85-techniques-for-establishing-and-maintaining-audio-loudness-for-digital-television/),
+ATSC A/52:2018 5.4.2.8 (dialnorm, 1 … 31).
+
+The Tap measures it (`rust/`, crate `wbs-programme`, its own process `programme`), because telling speech from music
+takes Whisper:
+
+```text
+  the flow the XTM meters (POST /api/programme {flow})
+    ├► K-weighting, 400 ms blocks (75 % overlap), absolute gate −70 LKFS, no relative gate ──────────────┐
+    └► 16 kHz mono ► phrases ► Whisper tiny.en (two threads) ► the phrases with words ──────────────────┤
+                                          gate.rs: the blocks in a phrase with words = PROGRAMME ◄──────┘
+```
+
+- Whisper's sound labels, such as "(upbeat music)", are no words. Sung words are: the lead vocal is then the anchor.
+- A block waits 12 s before it counts, so that Whisper has heard its phrase. The marks and the history hold 5 minutes.
+- Lazy: the Tap reads and listens only while a page asked in the last minute; the model goes after two minutes.
+
+On the chart (`web/programme.ts`, `web/dbfs/programme-marks.ts`): a green band at the foot where someone spoke, the
+PROGRAMME trace (in the theme's ink), and the dashed dialnorm line at −dialnorm, with its lamp: green when it agrees, red when not, grey
+before a reading. The label reads `PROGRAMME −23.8  DN 24`, or `FULL MIX` under 8 % speech.
+
+```text
+GET  /api/programme   {flow, state, error, programme, full, speech, gated, blocks, dialnorm, dialnorm_for, agree,
+                       marks: [[start, end] …], history: [[t, lkfs] …], now}
+POST /api/programme   {flow?, dialnorm? (1 … 31), clear?: true}
+```
+
+Tried on recordings (2026-12-17): speech heard as words in a voice-over 78 %, a drum kit 0 %, a plucked melody 0 %.
+A voice-over cut with a drum kit 8 dB louder, 10 s each, reads PROGRAMME −14.1 against −15.3 for the voice alone (the
+full mix −11.6): the phrase that runs into the drums counts whole. Whisper takes about 4–12 % of one core.
+
+The M429 Codec Link writes dialnorm into its AC-3 stream (Codec-Link.WBSps.ca).
 
 ## Hooks and handles
 
