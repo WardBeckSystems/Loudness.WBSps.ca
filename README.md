@@ -109,7 +109,7 @@ The scope uses no Tap API of its own. It reads the XTM's meter frames, the NTP s
 ### Face
 
 <details>
-<summary>121 exports</summary>
+<summary>122 exports</summary>
 
 | Export | File | What it is |
 |---|---|---|
@@ -165,6 +165,7 @@ The scope uses no Tap API of its own. It reads the XTM's meter frames, the NTP s
 | `const PAL_MC` | [web/dbfs/palette-mccurdy.ts](web/dbfs/palette-mccurdy.ts) | The McCurdy light colours. |
 | `const PAL_MXL` | [web/dbfs/palette-mxl.ts](web/dbfs/palette-mxl.ts) | The MXL colours. |
 | `const PAL_WBS_CA` | [web/dbfs/palette-wbs-ca.ts](web/dbfs/palette-wbs-ca.ts) | The Ward-Beck.ca colours. |
+| `const PAL_WBS_UK` | [web/dbfs/palette-wbs-uk.ts](web/dbfs/palette-wbs-uk.ts) | The British Ward Beck colours. |
 | `applyThemePalette(v)` | [web/dbfs/palette.ts](web/dbfs/palette.ts) | Sets v.PAL for the page's theme and gives true for a light background. |
 | `phaseBand(L)` | [web/dbfs/phase-plot.ts](web/dbfs/phase-plot.ts) | The geometry of the phase band: its top and bottom y, and the change from degrees to y. |
 | `const phaseColour` | [web/dbfs/phase-plot.ts](web/dbfs/phase-plot.ts) | Gives the colour of the phase trace and its scale. |
