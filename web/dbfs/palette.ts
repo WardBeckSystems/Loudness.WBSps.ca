@@ -7,19 +7,21 @@
 import type { DbfsView } from '../dbfs-view';
 import { PAL_MC } from './palette-mccurdy';
 import { PAL_WBS_CA } from './palette-wbs-ca';
+import { PAL_WBS_UK } from './palette-wbs-uk';
 import { PAL_MC_DARK } from './palette-mccurdy-dark';
 import { PAL_MXL } from './palette-mxl';
 
 /**
  * Sets v.PAL for the page's theme and gives true for a light background.
  *
- * Ward-Beck.ca = M600 cream aluminium, McCurdy = cream paper, McCurdy.ca = studio blue, MXL = the blue of its meters.
+ * Ward-Beck.ca = M600 cream aluminium, McCurdy = cream paper, McCurdy.ca = studio blue, MXL = the blue of its meters,
+ * British Ward Beck = the navy of its modules.
  * Why: the scope must look like part of the theme. The caller uses the light flag for the text colours.
  */
 export function applyThemePalette(v: DbfsView): boolean {
   if (!v.PAL_DARK) v.PAL_DARK = { ...v.PAL };
 
-  const isWbsCa = (document.body.classList.contains('theme-wbs-ca') || document.body.classList.contains('theme-wbs-uk'));
+  const isWbsCa = document.body.classList.contains('theme-wbs-ca');
   const isMcLight = document.body.classList.contains('theme-mccurdy');
   const isMcDark = document.body.classList.contains('theme-mccurdy-dark');
 
@@ -32,6 +34,9 @@ export function applyThemePalette(v: DbfsView): boolean {
   } else if (document.body.classList.contains('theme-mxl')) {
     v.PAL = { ...v.PAL_DARK, ...PAL_MXL };
     return false; // The blue of the MXL meters.
+  } else if (document.body.classList.contains('theme-wbs-uk')) {
+    v.PAL = { ...v.PAL_DARK, ...PAL_WBS_UK };
+    return false; // The navy slate of the British modules.
   } else if (isMcDark) {
     v.PAL = { ...v.PAL_DARK, ...PAL_MC_DARK };
     return false; // A studio blue background.
