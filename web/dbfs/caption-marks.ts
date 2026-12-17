@@ -5,7 +5,7 @@
  *
  * Why: the user asked for it (user, 2026-12-14: "in the loudness I would like to have a voice to text recognition over
  * time", "they can fade in on the time line as anc receptions with the time stamp", "we need a loudness anc over lay").
- * The ACC-40 captioner writes the rows and receives them back (ANC.WBSps.ca); its state gives them (captions.ts).
+ * The M5040C captioner writes the rows and receives them back (ANC.WBSps.ca); its state gives them (captions.ts).
  *
  * - A row fades in when it is received, some seconds after it was said. A thin line marks the moment that it was said.
  * - It moves left with the trace. LANES rows are above each other, in turn, so that what follows has its own place.

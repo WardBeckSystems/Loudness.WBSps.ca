@@ -1,6 +1,6 @@
 # Loudness.WBSps.ca
 
-The **loudness** meter of the Ward-Beck XTM. It holds:
+The **M437** loudness meter of the Ward-Beck XTM: how loud a sound is to the ear, drawn over time. It holds:
 
 - The ITU-R BS.1770 K-weighting (a high shelf and a high pass) and the momentary (400 ms) and short-term (3 s) LUFS
   integrators, in AssemblyScript (`assembly/`) and in JavaScript (`web/dsp/`).
@@ -8,9 +8,16 @@ The **loudness** meter of the Ward-Beck XTM. It holds:
 
 The XTM shows the scope under **ANALYZERS → LOUDNESS**. The Tap has no loudness code: the browser measures LUFS.
 
+## How to use
+
+The steps are in [module.json](module.json). Play a sound into the console, then read the
+chart: the level traces show peaks (dBFS), and M, S and I show the loudness (LUFS). M is the last 0.4 s, S the last 3 s, and
+I the whole programme since CLEAR. Broadcast in Europe aims at −23 LUFS (EBU R 128), in North America at −24 LKFS (ATSC A/85).
+
 ## Controls
 
-The tab has three modules: **VU**, **SCALE** and **LOUDNESS**.
+The tab has three modules: **VU**, **SCALE** and **LOUDNESS**. All three are the M437: the number is top right, the name at
+the foot (the SCALE is too narrow for both).
 
 | Control | What it does |
 |---|---|
@@ -20,10 +27,11 @@ The tab has three modules: **VU**, **SCALE** and **LOUDNESS**.
 | Lime line (−18 dBFS) | Scroll on it to zoom the time (capture length 10 s … 5 min) |
 | Orange zone | The VU RANGE of the POD-22. It moves with the DR knob; its lines show while the DR is adjusted |
 | HUD | The values of each trace, LRA, MAX and CLIPS. Each checkbox turns its trace on or off. Drag it by its header. The dock key docks it |
-| NOW key | Opens the master clock |
+| Clock at the foot (the NOW key) | Opens the master clock |
+| M437 (top right of LOUDNESS) | A push opens and closes the chart settings. A hold (0.6 s) opens the circuit board, as on each module; its CHART SETTINGS key opens the same settings |
 | Maple leaf | A time receipt: an NTP answer from the Tap's chrony (red NRC, blue other server, grey unsynced) or, with no Tap, a COARSE HTTP Date check (grey). A hover shows it; a click pins the receipt card |
 | Green "N" | A Nielsen watermark that the Tap found. A hover shows it; a click pins its card |
-| Words on dark strips | The closed captions of the ACC-40 ([ANC](https://github.com/WardBeckSystems/ANC.WBSps.ca)), each received as ANC: it fades in at the time when it was said (the yellow time, with a thin line) and moves left with the trace. Where the scale squeezes, a newer row takes the place of an older one; hold the pointer on a thin line to read it. The drawer's "Closed Captions (ANC)" turns them off |
+| Words on dark strips | The closed captions of the M5040C ([ANC](https://github.com/WardBeckSystems/ANC.WBSps.ca)), each received as ANC: it fades in at the time when it was said (the yellow time, with a thin line) and moves left with the trace. Where the scale squeezes, a newer row takes the place of an older one; hold the pointer on a thin line to read it. The drawer's "Closed Captions (ANC)" turns them off |
 
 In the settings drawer:
 
@@ -40,6 +48,34 @@ In the settings drawer:
 
 The scope uses no Tap API of its own. It reads the XTM's meter frames, the NTP service, the BPM feed
 (`src/app/bpm-feed.ts`) and the watermark feed (`src/app/watermark-feed.ts`).
+
+## Build with it
+
+The JavaScript functions take the engine as a plain object, so they run with no page and no audio card. This gives the
+loudness of 1 s of a 1 kHz tone at −18 dBFS on the left and right channels, −18 LUFS:
+
+```ts
+import { computeKWeightingCoefficients, kShelfStep, kHighPassStep } from './Loudness.WBSps.ca/web/dsp/k-weighting';
+import { toLufs } from './Loudness.WBSps.ca/web/dsp/loudness';
+
+const fs = 48000, engine: any = {};
+computeKWeightingCoefficients(engine, fs);
+const shelf = { x1: 0, x2: 0, y1: 0, y2: 0 }, pass = { x1: 0, x2: 0, y1: 0, y2: 0 };
+let z = 0;
+for (let i = 0; i < fs; i++) {
+  const x = 10 ** (-18 / 20) * Math.sin(2 * Math.PI * 1000 * i / fs);
+  z += kHighPassStep(engine, pass, kShelfStep(engine, shelf, x)) ** 2 / fs;
+}
+console.log(toLufs(2 * z).toFixed(1)); // two channels: -18.0
+```
+
+Build it with any TypeScript bundler, in the folder that holds this repo and the XTM's `src/`.
+
+## Reuse it
+
+- **The measurement:** `web/dsp/` (JavaScript) or `assembly/` (AssemblyScript, one function per file). The two give the same
+  values. The XTM's `src/` gives only types to `web/dsp/`.
+- **The chart:** the `DbfsView` class in `web/dbfs-view.ts`. It needs the XTM's `src/` (the panel kit, the feeds, the themes).
 
 ## Files
 
@@ -100,6 +136,7 @@ The scope uses no Tap API of its own. It reads the XTM's meter frames, the NTP s
 | `web/dbfs/pointer-input.ts` | The pointer events of the canvas |
 | `web/dbfs/palette.ts`, `palette-*.ts` | The palette of each theme |
 | `web/*.css` | The styles: `dbfs-modules.css`, `hud.css`, `scope-toolbar.css`, `lufs-glow.css` |
+| `module.json` | The card of the meter: its model number, its archive module, its core code and its guide |
 | `test/module-test.json` | The checks for `tools/module-test.mjs` (see [TEST.md](TEST.md)) |
 
 The XTM compiles `assembly/` with the rest of the meter DSP into one WebAssembly module (`public/meter-dsp.wasm`,

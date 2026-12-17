@@ -1,0 +1,41 @@
+{
+  "modules": [
+    {
+      "model": "M437",
+      "name": "Loudness Scope",
+      "does": "PEAK LEVEL AND LOUDNESS OVER TIME",
+      "view": "loudness",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/Loudness.WBSps.ca", "path": "assembly", "crate": null },
+      "engine": null,
+      "meter": "page",
+      "io": { "in": "audio", "out": "none" },
+      "guide": [
+        "PICK an input on the console.",
+        "HOLD the pointer on the chart for values.",
+        "PUSH M437 to open the chart settings.",
+        "PUSH the clock for the full screen clock.",
+        "WATCH the LOUDNESS trace rise with the sound."
+      ]
+    },
+    {
+      "model": "M437",
+      "name": "Loudness VU",
+      "foot": "VU",
+      "does": "LEFT AND RIGHT VU BESIDE THE SCALE",
+      "view": "loudness",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/VU.WBSps.ca", "path": "assembly", "crate": null },
+      "engine": null,
+      "meter": "page",
+      "io": { "in": "audio", "out": "none" },
+      "guide": [
+        "PICK an input on the console.",
+        "SET a 1 kHz tone to −18 dBFS.",
+        "WATCH both VU needles stop at 0."
+      ]
+    }
+  ]
+}

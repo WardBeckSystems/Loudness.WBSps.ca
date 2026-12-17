@@ -36,7 +36,7 @@ export function loadSavedScopeOptions(): SavedScopeOptions {
     showLufsS: savedBool('xtm_scope_show_lufs_s', false),
     showLufsI: savedBool('xtm_scope_show_lufs_i', false),
     show0DbfsLine: savedBool('xtm_scope_show_0dbfs', true), // The 0 dBFS line is on by default.
-    showCaptions: savedBool('xtm_scope_show_captions', true), // They show only while the ACC-40 writes captions.
+    showCaptions: savedBool('xtm_scope_show_captions', true), // They show only while the M5040C writes captions.
     isDocked: localStorage.getItem('xtm_hud_docked') === 'true' // The HUD docks below the right meter, beside the LED.
   };
 }

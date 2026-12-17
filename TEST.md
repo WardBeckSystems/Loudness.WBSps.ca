@@ -18,7 +18,7 @@ The command uses [test/module-test.json](test/module-test.json). It checks these
 | Links | Each link in the Markdown and HTML of this repo goes to a file that git tracks, and each `#anchor` to a heading |
 | `test/check-time-axis-hit.mjs` | A click on the time labels opens the clock; a click on the module foot does not (normal and tiny phone) |
 | `test/check-lra.mjs` | The LRA history takes one short-term value each 100 ms of audio, holds max. 5 min, applies the −20 LU relative gate, and gives the same LRA as a full sort |
-| The XTM, headless, on ANALYZERS → LOUDNESS | `.dbfs-canvas-wrapper` (1), `canvas` (1), `.hud-row` (4 or more). No part goes out of its module. No script error |
+| The XTM, headless, on ANALYZERS → LOUDNESS | The model number M437, the name LOUDNESS · ITU-R BS.1770, `.dbfs-canvas-wrapper` (1), `canvas` (1), `.hud-row` (4 or more). No part goes out of its module. No script error |
 
 Exit 0: each part passed or was skipped. A failure shows the reason below the summary table. The screenshot is in the
 scratch folder.
@@ -35,6 +35,8 @@ Start the Audio Tap (`http://localhost:8467`) and open the XTM.
 4. Put the pointer on the graph. Make sure that the HUD shows the values there.
 5. Put the pointer on the time labels below the graph: the cursor is a hand and the title is "Click current time to
    open Master Studio Clock". Put it on the module foot: the cursor is normal, and a click does not open the clock.
+6. Push M437 at the top right of LOUDNESS: the chart settings open; push it again: they close. Hold it for 0.6 s: the
+   circuit board opens, and its CHART SETTINGS key opens the chart settings.
 
 Last test by hand: no record.
 
