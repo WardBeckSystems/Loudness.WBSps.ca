@@ -35,6 +35,8 @@ Start the Audio Tap (`http://localhost:8467`) and open the XTM.
 4. Put the pointer on the graph. Make sure that the HUD shows the values there.
 5. Put the pointer on the time labels below the graph: the cursor is a hand and the title is "Click current time to
    open Master Studio Clock". Put it on the module foot: the cursor is normal, and a click does not open the clock.
+6. Push M437 at the top right of LOUDNESS: the chart settings open; push it again: they close. Hold it for 0.6 s: the
+   circuit board opens, and its CHART SETTINGS key opens the chart settings.
 
 Last test by hand: no record.
 
