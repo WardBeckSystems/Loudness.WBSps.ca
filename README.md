@@ -105,51 +105,51 @@ It runs in the page of the XTM: no engine in the Audio Tap, so no MXL flow of it
 The scope reads the XTM's meter frames, the NTP service, the BPM feed (`src/app/bpm-feed.ts`), the watermark feed
 (`src/app/watermark-feed.ts`) and its own Tap API, `/api/programme` (below).
 
-## PROGRAMME loudness and dialnorm (ATSC A/85)
-
-ATSC A/85:2026-07 measures long-form content by its dialogue: BS.1770 with the absolute gate of −70 LKFS, **no
-relative gate**, and only the blocks in which someone speaks (A/85 5.1.1, 5.2.2, 5.2.4). Under 8 % speech the full mix
-stands in (5.2.5). The dialnorm of the AC-3 stream should agree with the reading within ±2 dB (section 6, 7.1). Papers:
-[ATSC A/85](https://www.atsc.org/atsc-documents/a85-techniques-for-establishing-and-maintaining-audio-loudness-for-digital-television/),
-ATSC A/52:2018 5.4.2.8 (dialnorm, 1 … 31).
-
-The Tap measures it (`rust/`, crate `wbs-programme`, its own process `programme`), because telling speech from music
-takes Whisper:
-
-```text
-  the flow the XTM meters (POST /api/programme {flow})
-    ├► K-weighting, 400 ms blocks (75 % overlap), absolute gate −70 LKFS, no relative gate ──────────────┐
-    └► 16 kHz mono ► phrases ► Whisper tiny.en (two threads) ► the phrases with words ──────────────────┤
-                                          gate.rs: the blocks in a phrase with words = PROGRAMME ◄──────┘
-```
-
-- Whisper's sound labels, such as "(upbeat music)", are no words. Sung words are: the lead vocal is then the anchor.
-- A block waits 12 s before it counts, so that Whisper has heard its phrase. The marks and the history hold 5 minutes.
-- Lazy: the Tap reads and listens only while a page asked in the last minute; the model goes after two minutes.
-
-On the chart (`web/programme.ts`, `web/dbfs/programme-marks.ts`): a green band at the foot where someone spoke, the
-PROGRAMME trace (in the theme's ink), and the dashed dialnorm line at −dialnorm, with its lamp: green when it agrees, red when not, grey
-before a reading. The label reads `PROGRAMME −23.8  DN 24`, or `FULL MIX` under 8 % speech.
-
-```text
-GET  /api/programme   {flow, state, error, programme, full, speech, gated, blocks, dialnorm, dialnorm_for, agree,
-                       marks: [[start, end] …], history: [[t, lkfs] …], now}
-POST /api/programme   {flow?, dialnorm? (1 … 31), clear?: true}
-```
-
-Tried on recordings (2026-12-17): speech heard as words in a voice-over 78 %, a drum kit 0 %, a plucked melody 0 %.
-A voice-over cut with a drum kit 8 dB louder, 10 s each, reads PROGRAMME −14.1 against −15.3 for the voice alone (the
-full mix −11.6): the phrase that runs into the drums counts whole. Whisper takes about 4–12 % of one core.
-
-The M429 Codec Link writes dialnorm into its AC-3 stream (Codec-Link.WBSps.ca).
-
 ## Hooks and handles
 
 <!-- made:hooks -->
+### DSP and engine
+
+Crate [`wbs-programme`](https://github.com/WardBeckSystems/M437-Loudness.WBSps.ca/tree/main/rust/src)
+
+<details>
+<summary>26 public items</summary>
+
+| Public item | What it does |
+|---|---|
+| `const ABS_GATE_Z: f64 = 1.258_925_4e-7` (`gate`) | The absolute gate: the mean square of −70 LKFS. |
+| `const SPEECH_MIN: f64 = 0.08` (`gate`) | The share of speech under which the full mix stands in (A/85 5.2.5). |
+| `const AGREE_DB: f64 = 2.0` (`gate`) | The tolerance between dialnorm and the reading, dB (A/85 section 6, 7.1). |
+| `const SETTLE_S: f64 = 12.0` (`gate`) | How long a block waits for Whisper, seconds: the longest phrase (5 s), Whisper's time, and some to spare. |
+| `const KEEP_S: f64 = 300.0` (`gate`) | How far back the marks and the history go, seconds (the chart's 5 minutes; the analysers hold no more). |
+| `fn lkfs(z: f64) -> f64` (`gate`) | LKFS of a mean square. |
+| `fn dialnorm_for(lkfs: f64) -> Option<u8>` (`gate`) | The dialnorm of a loudness: its whole number below full scale, 1 … 31 (ATSC A/52 5.4.2.8). |
+| `fn agrees(dialnorm: u8, lkfs: f64) -> Option<bool>` (`gate`) | Tells if `dialnorm` agrees with `lkfs` within ±2 dB. |
+| `struct Reading` (`gate`) | The reading. |
+| `struct Programme` (`gate`) | The sums of one programme. |
+| `fn block(&mut self, t: f64, z: f64)` (`gate`, `Programme`) | Takes a 400 ms block that ends at `t`. |
+| `fn words(&mut self, at: f64, end: f64)` (`gate`, `Programme`) | Takes a phrase that Whisper heard as words. |
+| `fn settle(&mut self, now: f64)` (`gate`, `Programme`) | Counts the blocks older than SETTLE_S at `now`, and lets the old marks go. |
+| `fn reading(&self) -> Reading` (`gate`, `Programme`) | Gives the reading now. |
+| `struct Biquad` (`kweight`) | One biquad: its coefficients and its state. |
+| `fn step(&mut self, x0: f64) -> f64` (`kweight`, `Biquad`) | Filters one sample. |
+| `fn k_filter(rate: f64) -> [Biquad; 2]` (`kweight`) | The two stages of the K-weighting at `rate` Hz. |
+| `fn weight(ch: usize, n: usize) -> f64` (`kweight`) | The weight of channel `ch` of `n` (BS.1770 table 3): 5.1 = L R C LFE Ls Rs, the LFE left out, the surrounds +1.5 dB. |
+| `fn plug()` | Plugs it in and starts its reader. |
+| `struct Measure` | The measure of samples: K-weighted 400 ms blocks (75 % overlap) and 16 kHz mono phrases. |
+| `fn new(rate: u32, channels: usize) -> Measure` (`Measure`) | – |
+| `fn push(&mut self, block: &[Vec<f32>], at: f64) -> (Vec<(f64, f64)>, Vec<Phrase>)` (`Measure`) | Takes `block` (one Vec per channel) whose last sample is at `at` (unix s). |
+| `fn has_words(text: &str) -> bool` | Tells if Whisper's text has words: its sound labels in brackets or parentheses are none. |
+| `const DIALNORM_DEFAULT: u8 = 24` | The dialnorm of a new Tap: 24, A/85's Target Loudness of −24 LKFS (A/85 section 6). |
+| `fn status() -> Value` | GET /api/programme. |
+| `fn post(d: &Map<String, Value>) -> Result<Value, String>` | POST /api/programme. |
+
+</details>
+
 ### Face
 
 <details>
-<summary>122 exports</summary>
+<summary>125 exports</summary>
 
 | Export | File | What it is |
 |---|---|---|
@@ -215,6 +215,8 @@ The M429 Codec Link writes dialnorm into its AC-3 stream (Codec-Link.WBSps.ca).
 | `samplePhase(v, L, win, out)` | [web/dbfs/phase-plot.ts](web/dbfs/phase-plot.ts) | Samples the phase trace: one y for each pixel column from maxX (c = 0) to minX, written into out (grown when short). |
 | `drawPhasePlot(v, ctx, L, win, mc)` | [web/dbfs/phase-plot.ts](web/dbfs/phase-plot.ts) | Draws the phase band, its scale and the phase trace with a solid fill, on a 2D context. |
 | `bindPointerInput(v, wrapper)` | [web/dbfs/pointer-input.ts](web/dbfs/pointer-input.ts) | Connects the pointer move, click, leave and wheel events of the canvas wrapper. |
+| `readingText(lkfs, gated, dialnorm)` | [web/dbfs/programme-marks.ts](web/dbfs/programme-marks.ts) | Gives the label of the reading: "PROGRAMME −23.8 DN 24", or FULL MIX under 8 % speech. |
+| `drawProgrammeMarks(v, ctx, L, nowMs)` | [web/dbfs/programme-marks.ts](web/dbfs/programme-marks.ts) | Draws the overlay. |
 | `const PYR_LEVELS` | [web/dbfs/pyramid.ts](web/dbfs/pyramid.ts) | The number of pyramid levels (blocks of max. 16384 samples). |
 | `pyrSources(v)` | [web/dbfs/pyramid.ts](web/dbfs/pyramid.ts) | Gives the history arrays that have a pyramid. |
 | `pyrReset(v)` | [web/dbfs/pyramid.ts](web/dbfs/pyramid.ts) | Makes the pyramids again, empty. |
@@ -274,6 +276,7 @@ The M429 Codec Link writes dialnorm into its AC-3 stream (Codec-Link.WBSps.ca).
 | `integrateMomentaryShort(engine, zBlockL, zBlockR, hasSignal, frames)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Moves the M and S mean-square integrators (the JavaScript path) forward by one block of `frames` samples. |
 | `clearLufsAccumulators(st)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Clears the JavaScript M, S, I and LRA accumulators. |
 | `resetLoudness(engine)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Resets the BS.1770 integrated loudness and the LRA accumulators, in JavaScript and in the WebAssembly DSP. |
+| `const programme` | [web/programme.ts](web/programme.ts) | The one state of the page. |
 | `initScopeOptions(ctx)` | [web/settings/scope-options.ts](web/settings/scope-options.ts) | Connects the scope's CLEAR, the log-warp select and the time-scale select to the dBFS view. |
 
 </details>
@@ -284,6 +287,13 @@ The M429 Codec Link writes dialnorm into its AC-3 stream (Codec-Link.WBSps.ca).
 ## Build with it
 
 <!-- made:build -->
+The crate `wbs-programme` is a member of the workspace of the [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap), where this repo is `modules/Loudness.WBSps.ca`. It builds there, not alone. Another crate of the workspace uses it with:
+
+```toml
+[dependencies]
+wbs-programme = { path = "../../Loudness.WBSps.ca/rust" }
+```
+
 The example [docs/example.ts](docs/example.ts):
 
 ```ts
@@ -306,6 +316,9 @@ console.log(toLufs(2 * z).toFixed(1)); // two channels: -18.0
 Build and test:
 
 ```sh
+git clone --recurse-submodules https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap && cd Ward-Beck-Audio-Tap
+cargo test -p wbs-programme
+
 # the face, in the XTM
 git clone --recurse-submodules https://github.com/WardBeckSystems/XTM.WBSps.ca && cd XTM.WBSps.ca
 npm install && npx vite
@@ -317,6 +330,7 @@ Build it with any TypeScript bundler, in the folder that holds this repo and the
 ## Reuse it
 
 <!-- made:reuse -->
+- **As a Tap plugin**: `wbs-programme` plugs into the Audio Tap. Put it in the dependencies of `host/`; the host finds its `plug()`. Leave it out, and the Tap runs without it.
 - **As a face**: the XTM mounts this repo as `Loudness.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/app.ts`):
 
   ```ts
@@ -338,6 +352,44 @@ The tests and the procedure by hand: [TEST.md](TEST.md). From the XTM's folder:
 node tools/module-test.mjs Loudness.WBSps.ca
 ```
 <!-- /made:test -->
+
+## PROGRAMME loudness and dialnorm (ATSC A/85)
+
+ATSC A/85:2026-07 measures long-form content by its dialogue: BS.1770 with the absolute gate of −70 LKFS, **no
+relative gate**, and only the blocks in which someone speaks (A/85 5.1.1, 5.2.2, 5.2.4). Under 8 % speech the full mix
+stands in (5.2.5). The dialnorm of the AC-3 stream should agree with the reading within ±2 dB (section 6, 7.1). Papers:
+[ATSC A/85](https://www.atsc.org/atsc-documents/a85-techniques-for-establishing-and-maintaining-audio-loudness-for-digital-television/),
+ATSC A/52:2018 5.4.2.8 (dialnorm, 1 … 31).
+
+The Tap measures it (`rust/`, crate `wbs-programme`, its own process `programme`), because telling speech from music
+takes Whisper:
+
+```text
+  the flow the XTM meters (POST /api/programme {flow})
+    ├► K-weighting, 400 ms blocks (75 % overlap), absolute gate −70 LKFS, no relative gate ──────────────┐
+    └► 16 kHz mono ► phrases ► Whisper tiny.en (two threads) ► the phrases with words ──────────────────┤
+                                          gate.rs: the blocks in a phrase with words = PROGRAMME ◄──────┘
+```
+
+- Whisper's sound labels, such as "(upbeat music)", are no words. Sung words are: the lead vocal is then the anchor.
+- A block waits 12 s before it counts, so that Whisper has heard its phrase. The marks and the history hold 5 minutes.
+- Lazy: the Tap reads and listens only while a page asked in the last minute; the model goes after two minutes.
+
+On the chart (`web/programme.ts`, `web/dbfs/programme-marks.ts`): a green band at the foot where someone spoke, the
+PROGRAMME trace (in the theme's ink), and the dashed dialnorm line at −dialnorm, with its lamp: green when it agrees, red when not, grey
+before a reading. The label reads `PROGRAMME −23.8  DN 24`, or `FULL MIX` under 8 % speech.
+
+```text
+GET  /api/programme   {flow, state, error, programme, full, speech, gated, blocks, dialnorm, dialnorm_for, agree,
+                       marks: [[start, end] …], history: [[t, lkfs] …], now}
+POST /api/programme   {flow?, dialnorm? (1 … 31), clear?: true}
+```
+
+Tried on recordings (2026-12-17): speech heard as words in a voice-over 78 %, a drum kit 0 %, a plucked melody 0 %.
+A voice-over cut with a drum kit 8 dB louder, 10 s each, reads PROGRAMME −14.1 against −15.3 for the voice alone (the
+full mix −11.6): the phrase that runs into the drums counts whole. Whisper takes about 4–12 % of one core.
+
+The M429 Codec Link writes dialnorm into its AC-3 stream (Codec-Link.WBSps.ca).
 
 ## Files
 
