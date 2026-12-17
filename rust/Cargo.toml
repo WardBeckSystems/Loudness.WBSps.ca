@@ -1,0 +1,18 @@
+[package]
+name = "wbs-programme"
+description = "The M437 PROGRAMME loudness of ATSC A/85: BS.1770 without the relative gate, dialogue-gated by Whisper, and the dialnorm that agrees with it; /api/programme"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+wbs-common.workspace = true
+wbs-log.workspace = true
+wbs-plugin.workspace = true
+wbs-rackio.workspace = true
+wbs-speech.workspace = true
+
+[build-dependencies]
+wbs-plugin-build.workspace = true
