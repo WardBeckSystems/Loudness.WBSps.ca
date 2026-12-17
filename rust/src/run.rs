@@ -4,6 +4,7 @@
 //! - `hear`: Whisper (tiny.en, two threads) tells which phrases have words; its sound labels ("(music)") are no words.
 
 use crate::{kweight, state};
+use std::collections::HashMap;
 use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 use wbs_rackio::{lock, Reader, MAX_BLOCK, MAX_CHANNELS};
@@ -110,47 +111,57 @@ impl Open {
     }
 }
 
-/// Runs the reader until the Tap stops, and starts the ear.
+/// Runs the reader until the Tap stops, and starts the ear. Each flow asked in the last minute is read.
 pub(crate) fn run() {
-    let (tx, rx) = sync_channel::<(u64, Phrase)>(8);
+    let (tx, rx) = sync_channel::<(String, u64, Phrase)>(16);
     wbs_plugin::spawn_named("programme-whisper", move || hear(&rx));
-    let mut open: Option<(String, u64, Open)> = None;
-    let set = |st: &'static str| lock(state()).state = st;
+    let mut open: HashMap<String, (u64, Option<Open>)> = HashMap::new();
+    let mut tried = Instant::now();
     while !wbs_common::is_shutting_down() {
-        let (flow, epoch, asked) = { let s = lock(state()); (s.flow.clone(), s.epoch, s.asked) };
-        if flow.is_empty() {
-            open = None;
-            set("OFF");
-            std::thread::sleep(REST);
-            continue;
-        }
-        if asked.is_none_or(|t| t.elapsed() > AWAKE) {
-            open = None;
-            set("RESTING");
-            std::thread::sleep(REST);
-            continue;
-        }
-        if open.as_ref().is_none_or(|(f, e, _)| *f != flow || *e != epoch) {
-            open = Open::new(&flow).map(|o| (flow.clone(), epoch, o));
-            if open.is_none() {
-                set("NO FLOW");
-                std::thread::sleep(REST);
-                continue;
-            }
-        }
-        let (_, e, o) = open.as_mut().expect("open");
-        let (blocks, phrases) = o.read();
-        {
+        // The flows to read: (flow, epoch).
+        let want: Vec<(String, u64)> = {
             let mut s = lock(state());
-            if s.epoch == *e {
-                blocks.into_iter().for_each(|(t, z)| s.prog.block(t, z));
-                s.prog.settle(wbs_common::now_f64());
+            let mut w = Vec::new();
+            for (f, m) in s.meters.iter_mut() {
+                if m.asked.is_some_and(|t| t.elapsed() <= AWAKE) {
+                    w.push((f.clone(), m.epoch));
+                } else {
+                    m.state = "RESTING";
+                }
+            }
+            w
+        };
+        open.retain(|f, (e, _)| want.iter().any(|(g, h)| g == f && h == e));
+        let retry = tried.elapsed() >= Duration::from_secs(1);
+        if retry {
+            tried = Instant::now();
+        }
+        for (f, e) in &want {
+            let slot = open.entry(f.clone()).or_insert((*e, None));
+            if slot.1.is_none() && retry {
+                slot.1 = Open::new(f);
+                if slot.1.is_none() {
+                    lock(state()).meter(f).state = "NO FLOW";
+                }
+            }
+            let Some(o) = slot.1.as_mut() else { continue };
+            let (blocks, phrases) = o.read();
+            {
+                let mut s = lock(state());
+                let m = s.meter(f);
+                if m.epoch == *e {
+                    blocks.into_iter().for_each(|(t, z)| m.prog.block(t, z));
+                    m.prog.settle(wbs_common::now_f64());
+                    if m.state == "NO FLOW" || m.state == "RESTING" {
+                        m.state = "LISTENING";
+                    }
+                }
+            }
+            for p in phrases {
+                let _ = tx.try_send((f.clone(), *e, p)); // a full queue: that phrase is not heard, its blocks count as no speech
             }
         }
-        for p in phrases {
-            let _ = tx.try_send((*e, p)); // a full queue: that phrase is not heard, its blocks count as no speech
-        }
-        std::thread::sleep(READ);
+        std::thread::sleep(if want.is_empty() { REST } else { READ });
     }
 }
 
@@ -165,13 +176,14 @@ pub fn has_words(text: &str) -> bool {
 }
 
 /// The ear: loads Whisper at the first phrase, marks the phrases with words, lets the model go after KEEP.
-fn hear(rx: &Receiver<(u64, Phrase)>) {
+fn hear(rx: &Receiver<(String, u64, Phrase)>) {
     let pool = pool(THREADS);
     let mut ear: Option<Ear> = None;
     let mut last = Instant::now();
     let mut retry: Option<Instant> = None;
+    let all = |st: &'static str| lock(state()).meters.values_mut().for_each(|m| if m.state != "RESTING" && m.state != "NO FLOW" { m.state = st });
     while !wbs_common::is_shutting_down() {
-        let (epoch, p) = match rx.recv_timeout(Duration::from_millis(500)) {
+        let (flow, epoch, p) = match rx.recv_timeout(Duration::from_millis(500)) {
             Ok(x) => x,
             Err(RecvTimeoutError::Timeout) => {
                 if ear.is_some() && last.elapsed() > KEEP {
@@ -189,18 +201,23 @@ fn hear(rx: &Receiver<(u64, Phrase)>) {
             let m = Model::of(SIZE, "en");
             let got = (|| {
                 if !m.here() {
-                    lock(state()).state = "DOWNLOAD";
+                    all("DOWNLOAD");
                     m.fetch(&|| !wbs_common::is_shutting_down(), &|_| {})?;
                 }
-                lock(state()).state = "LOADING";
+                all("LOADING");
                 Ear::load(&m.dir(), "en")
             })();
             match got {
-                Ok(e) => { ear = Some(e); retry = None; lock(state()).error.clear(); }
+                Ok(e) => {
+                    ear = Some(e);
+                    retry = None;
+                    lock(state()).error.clear();
+                    all("LISTENING");
+                }
                 Err(e) => {
                     wbs_log::warn("programme", &e);
-                    let mut s = lock(state());
-                    (s.state, s.error) = ("ERROR", e);
+                    all("ERROR");
+                    lock(state()).error = e;
                     retry = Some(Instant::now());
                     continue;
                 }
@@ -209,9 +226,10 @@ fn hear(rx: &Receiver<(u64, Phrase)>) {
         let Some(e) = ear.as_mut() else { continue };
         let heard = match &pool { Some(pl) => pl.install(|| e.hear(&p.pcm)), None => e.hear(&p.pcm) };
         let mut s = lock(state());
-        s.state = "LISTENING";
-        if s.epoch == epoch && heard.as_deref().is_ok_and(has_words) {
-            s.prog.words(p.at, p.end);
+        if let Some(m) = s.meters.get_mut(&flow).filter(|m| m.epoch == epoch) {
+            if heard.as_deref().is_ok_and(has_words) {
+                m.prog.words(p.at, p.end);
+            }
         }
     }
 }

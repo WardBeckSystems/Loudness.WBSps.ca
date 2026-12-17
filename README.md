@@ -380,10 +380,14 @@ PROGRAMME trace (in the theme's ink), and the dashed dialnorm line at −dialnor
 before a reading. The label reads `PROGRAMME −23.8  DN 24`, or `FULL MIX` under 8 % speech.
 
 ```text
-GET  /api/programme   {flow, state, error, programme, full, speech, gated, blocks, dialnorm, dialnorm_for, agree,
-                       marks: [[start, end] …], history: [[t, lkfs] …], now}
-POST /api/programme   {flow?, dialnorm? (1 … 31), clear?: true}
+GET  /api/programme[?flow=]  {flow, state, error, programme, full, speech, gated, blocks, dialnorm, dialnorm_from,
+                              dialnorm_for, agree, marks: [[start, end] …], history: [[t, lkfs] …], now}
+POST /api/programme          {flow?, dialnorm? (1 … 31), clear?: true}
 ```
+
+Several flows at once: the one the XTM meters (POST `flow`), and each one asked by name (`?flow=`): an M429 Codec Link
+in DIALNORM AGILE asks for its input (A/85 7.5). The dialnorm that AGREE checks is the one an M429 sends in AC-3 from
+that flow (`dialnorm_from`: `M429 LINK n`), else the one set here (`SET`).
 
 Tried on recordings (2026-12-17): speech heard as words in a voice-over 78 %, a drum kit 0 %, a plucked melody 0 %.
 A voice-over cut with a drum kit 8 dB louder, 10 s each, reads PROGRAMME −14.1 against −15.3 for the voice alone (the
