@@ -43,17 +43,19 @@ Open the XTM at [#loudness](https://xtm.wbsps.ca/#loudness).
 
 **M437 Loudness Scope**
 
-1. PUSH input key 1 to 4.
-2. HOLD the pointer on the chart for values.
-3. PUSH M437 to open the chart settings.
-4. PUSH the clock for the full screen clock.
-5. WATCH the LOUDNESS trace rise with the sound.
+1. HOLD input key 1 to open the list.
+2. PICK a source with sound.
+3. HOLD the pointer on the chart for values.
+4. PUSH M437 to open the chart settings.
+5. PUSH the clock for the full screen clock.
+6. WATCH the LOUDNESS trace rise with the sound.
 
 **M437 Loudness VU**
 
-1. PUSH input key 1 to 4.
-2. SET a 1 kHz tone to −18 dBFS.
-3. WATCH both VU needles stop at 0.
+1. HOLD input key 4 to open the list.
+2. PICK the first POD-33 in the list.
+3. TURN LEVEL on that POD-33 to −18.
+4. WATCH both VU needles stop at 0.
 <!-- /made:use -->
 
 The steps are in [module.json](module.json). Play a sound into the console, then read the
