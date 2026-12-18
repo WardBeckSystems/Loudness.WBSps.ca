@@ -377,11 +377,17 @@ takes Whisper:
 
 On the chart (`web/programme.ts`, `web/dbfs/programme-marks.ts`): a green band at the foot where someone spoke, the
 PROGRAMME trace (in the theme's ink), and the dashed dialnorm line at −dialnorm, with its lamp: green when it agrees, red when not, grey
-before a reading. The label reads `PROGRAMME −23.8  DN 24`, or `FULL MIX` under 8 % speech.
+before a reading. The label reads `PROGRAMME −23.8  DN 24`, or `FULL MIX` under 8 % speech; a 5.1 flow adds
+`DMX +1.8`.
+
+A 5.1 flow (L R C LFE Ls Rs) is measured in its stereo downmix too (A/85 5.2.7): Lo = L + 0.707 C + 0.707 Ls,
+Ro = R + 0.707 C + 0.707 Rs, the A/52 cmixlev and surmixlev of −3 dB that the M429's AC-3 carries, gated by the same
+blocks. `buildup` is how much louder the downmix reads: the same sound in phase in L, C and R reads +2.9 dB, the
+surrounds alone −4.5 dB.
 
 ```text
-GET  /api/programme[?flow=]  {flow, state, error, programme, full, speech, gated, blocks, dialnorm, dialnorm_from,
-                              dialnorm_for, agree, marks: [[start, end] …], history: [[t, lkfs] …], now}
+GET  /api/programme[?flow=]  {flow, state, error, programme, full, speech, gated, blocks, downmix, buildup,
+                              dialnorm, dialnorm_from, dialnorm_for, agree, marks: [[start, end] …], history: [[t, lkfs] …], now}
 POST /api/programme          {flow?, dialnorm? (1 … 31), clear?: true}
 ```
 

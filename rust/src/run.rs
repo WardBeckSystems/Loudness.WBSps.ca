@@ -24,6 +24,13 @@ const THREADS: usize = 2;
 
 /// The measure of samples: K-weighted 400 ms blocks (75 % overlap) and 16 kHz mono phrases.
 /// Why: apart from the flow, so that a test feeds it a recording.
+/// The Lo/Ro downmix levels: A/52 cmixlev and surmixlev '00', −3 dB each (the M429's AC-3 carries these).
+pub const DOWNMIX_C: f64 = std::f64::consts::FRAC_1_SQRT_2;
+pub const DOWNMIX_S: f64 = std::f64::consts::FRAC_1_SQRT_2;
+
+/// One 400 ms block: its end (unix s), its weighted mean square, and the Lo/Ro downmix's (5.1 only).
+pub type Block = (f64, f64, Option<f64>);
+
 pub struct Measure {
     rate: f64,
     k: Vec<[kweight::Biquad; 2]>,
@@ -32,6 +39,9 @@ pub struct Measure {
     n: usize,
     /// The last four 100 ms parts (weighted mean squares).
     parts: Vec<f64>,
+    /// The same for the Lo/Ro downmix of a 5.1 flow (L R C LFE Ls Rs), A/85 5.2.7.
+    dpart: f64,
+    dparts: Vec<f64>,
     to16: To16k,
     cutter: Cutter,
 }
@@ -39,20 +49,31 @@ pub struct Measure {
 impl Measure {
     pub fn new(rate: u32, channels: usize) -> Measure {
         let rate = rate.max(1);
-        Measure { rate: rate as f64, k: vec![kweight::k_filter(rate as f64); channels], part: vec![0.0; channels], n: 0, parts: Vec::new(), to16: To16k::new(rate), cutter: Cutter::default() }
+        Measure { rate: rate as f64, k: vec![kweight::k_filter(rate as f64); channels], part: vec![0.0; channels], n: 0, parts: Vec::new(), dpart: 0.0, dparts: Vec::new(), to16: To16k::new(rate), cutter: Cutter::default() }
     }
     /// Takes `block` (one Vec per channel) whose last sample is at `at` (unix s). Gives the 400 ms blocks
     /// (end time, weighted mean square) and the phrases that ended.
-    pub fn push(&mut self, block: &[Vec<f32>], at: f64) -> (Vec<(f64, f64)>, Vec<Phrase>) {
+    pub fn push(&mut self, block: &[Vec<f32>], at: f64) -> (Vec<Block>, Vec<Phrase>) {
         let mut blocks = Vec::new();
         let per = (self.rate / 10.0) as usize; // 100 ms
         let chs = block.len().min(self.k.len());
         let frames = block.first().map_or(0, Vec::len);
+        let five1 = chs == 6;
+        let mut y6 = [0.0f64; 6];
         for i in 0..frames {
             for (c, x) in block.iter().take(chs).enumerate() {
                 let [a, b] = &mut self.k[c];
                 let y = b.step(a.step(x[i] as f64));
                 self.part[c] += y * y;
+                if five1 {
+                    y6[c] = y;
+                }
+            }
+            if five1 {
+                // K-weighting is linear: the downmix of the weighted channels is the weighted downmix
+                let lo = y6[0] + DOWNMIX_C * y6[2] + DOWNMIX_S * y6[4];
+                let ro = y6[1] + DOWNMIX_C * y6[2] + DOWNMIX_S * y6[5];
+                self.dpart += lo * lo + ro * ro;
             }
             self.n += 1;
             if self.n == per {
@@ -63,8 +84,16 @@ impl Measure {
                 if self.parts.len() > 4 {
                     self.parts.remove(0);
                 }
+                if five1 {
+                    self.dparts.push(self.dpart / per as f64);
+                    self.dpart = 0.0;
+                    if self.dparts.len() > 4 {
+                        self.dparts.remove(0);
+                    }
+                }
                 if self.parts.len() == 4 {
-                    blocks.push((at - (frames - 1 - i) as f64 / self.rate, self.parts.iter().sum::<f64>() / 4.0));
+                    let d = (five1 && self.dparts.len() == 4).then(|| self.dparts.iter().sum::<f64>() / 4.0);
+                    blocks.push((at - (frames - 1 - i) as f64 / self.rate, self.parts.iter().sum::<f64>() / 4.0, d));
                 }
             }
         }
@@ -89,7 +118,7 @@ impl Open {
         Some(Open { r, cursor, m })
     }
     /// Reads what is new: gives the 400 ms blocks and the phrases that ended.
-    fn read(&mut self) -> (Vec<(f64, f64)>, Vec<Phrase>) {
+    fn read(&mut self) -> (Vec<Block>, Vec<Phrase>) {
         let (mut blocks, mut phrases) = (Vec::new(), Vec::new());
         let len = self.r.len().max(1);
         let Some(head) = self.r.head() else { return (blocks, phrases) };
@@ -150,7 +179,7 @@ pub(crate) fn run() {
                 let mut s = lock(state());
                 let m = s.meter(f);
                 if m.epoch == *e {
-                    blocks.into_iter().for_each(|(t, z)| m.prog.block(t, z));
+                    blocks.into_iter().for_each(|(t, z, d)| m.prog.block_with(t, z, d));
                     m.prog.settle(wbs_common::now_f64());
                     if m.state == "NO FLOW" || m.state == "RESTING" {
                         m.state = "LISTENING";
@@ -241,5 +270,28 @@ mod tests {
         use super::has_words;
         assert!(has_words("Good evening") && has_words("(laughs) Okay, we're moving."));
         assert!(!has_words("(upbeat music)") && !has_words("[MUSIC]") && !has_words("♪") && !has_words(""));
+    }
+
+    /// A/85 5.2.7: the same tone in phase in L, C and R reads 2.9 dB louder in the Lo/Ro downmix (the "Loudness
+    /// build-up"); in the surrounds alone 4.5 dB softer; a stereo flow has no downmix.
+    #[test]
+    fn the_downmix_of_5_1() {
+        use super::Measure;
+        let rate = 48_000;
+        let tone: Vec<f32> = (0..rate * 2).map(|i| (0.1 * (2.0 * std::f64::consts::PI * 997.0 * i as f64 / rate as f64).sin()) as f32).collect();
+        let quiet = vec![0.0f32; tone.len()];
+        let lkfs = |z: f64| -0.691 + 10.0 * z.log10();
+        let last = |chans: Vec<&Vec<f32>>| {
+            let block: Vec<Vec<f32>> = chans.into_iter().cloned().collect();
+            let (b, _) = Measure::new(rate as u32, block.len()).push(&block, 2.0);
+            *b.last().unwrap()
+        };
+        let (_, z, d) = last(vec![&tone, &tone, &tone, &quiet, &quiet, &quiet]);
+        let up = lkfs(d.unwrap()) - lkfs(z);
+        assert!((up - 2.87).abs() < 0.05, "L C R in phase: {up:.2} dB");
+        let (_, z, d) = last(vec![&quiet, &quiet, &quiet, &quiet, &tone, &tone]);
+        let up = lkfs(d.unwrap()) - lkfs(z);
+        assert!((up + 4.5).abs() < 0.05, "the surrounds: {up:.2} dB");
+        assert!(last(vec![&tone, &tone]).2.is_none(), "stereo: no downmix");
     }
 }

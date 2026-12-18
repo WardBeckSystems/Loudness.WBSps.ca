@@ -17,8 +17,8 @@
 //! else the one set here.
 //!
 //! ```text
-//! GET  /api/programme[?flow=]  {flow, state, error, programme, full, speech, gated, blocks, dialnorm, dialnorm_from,
-//!                               dialnorm_for, agree, marks: [[start, end] …], history: [[t, lkfs] …], now}
+//! GET  /api/programme[?flow=]  {flow, state, error, programme, full, speech, gated, blocks, downmix, buildup,
+//!                               dialnorm, dialnorm_from, dialnorm_for, agree, marks: [[start, end] …], history: [[t, lkfs] …], now}
 //! POST /api/programme          {flow?, dialnorm? (1 … 31), clear?: true}
 //! ```
 //!
@@ -131,6 +131,8 @@ pub fn status(flow: Option<&str>) -> Value {
         "flow": f, "state": m.state, "error": error,
         "programme": num(r.programme), "full": num(r.full), "speech": (r.speech * 1000.0).round() / 1000.0,
         "gated": r.gated, "blocks": r.blocks,
+        // A/85 5.2.7: the Lo/Ro downmix of a 5.1 flow, and how much louder it is than the surround mix
+        "downmix": r.downmix.map(num), "buildup": r.downmix.filter(|d| d.is_finite() && r.programme.is_finite()).map(|d| ((d - r.programme) * 10.0).round() / 10.0),
         "dialnorm": dialnorm, "dialnorm_from": from,
         "dialnorm_for": gate::dialnorm_for(r.programme), "agree": gate::agrees(dialnorm, r.programme),
         "marks": m.prog.speech.iter().map(|(a, e)| json!([(a * 10.0).round() / 10.0, (e * 10.0).round() / 10.0])).collect::<Vec<_>>(),

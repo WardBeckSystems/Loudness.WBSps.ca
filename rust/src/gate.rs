@@ -50,17 +50,22 @@ pub struct Reading {
     pub gated: bool,
     /// The blocks counted.
     pub blocks: u64,
+    /// PROGRAMME of the Lo/Ro downmix (5.1 flows; A/85 5.2.7), gated alike; None for other flows.
+    pub downmix: Option<f64>,
 }
 
 /// The sums of one programme.
 #[derive(Default)]
 pub struct Programme {
     /// Blocks not counted yet: (the time of their end, unix s; their weighted mean square).
-    pending: VecDeque<(f64, f64)>,
+    pending: VecDeque<(f64, f64, Option<f64>)>,
     /// The phrases with words: (start, end), unix s, oldest first.
     pub speech: VecDeque<(f64, f64)>,
     all: (f64, u64),
     said: (f64, u64),
+    /// The downmix's sums, over the same blocks (all, said).
+    dall: (f64, u64),
+    dsaid: (f64, u64),
     /// PROGRAMME each second: (unix s, LKFS).
     pub history: VecDeque<(f64, f64)>,
 }
@@ -68,7 +73,11 @@ pub struct Programme {
 impl Programme {
     /// Takes a 400 ms block that ends at `t`.
     pub fn block(&mut self, t: f64, z: f64) {
-        self.pending.push_back((t, z));
+        self.block_with(t, z, None);
+    }
+    /// Takes a 400 ms block that ends at `t`, with its Lo/Ro downmix's mean square `d` (5.1 flows).
+    pub fn block_with(&mut self, t: f64, z: f64, d: Option<f64>) {
+        self.pending.push_back((t, z, d));
     }
     /// Takes a phrase that Whisper heard as words.
     pub fn words(&mut self, at: f64, end: f64) {
@@ -81,15 +90,23 @@ impl Programme {
     }
     /// Counts the blocks older than SETTLE_S at `now`, and lets the old marks go.
     pub fn settle(&mut self, now: f64) {
-        while let Some(&(t, z)) = self.pending.front() {
+        while let Some(&(t, z, d)) = self.pending.front() {
             if t > now - SETTLE_S {
                 break;
             }
             self.pending.pop_front();
             if z > ABS_GATE_Z {
+                // the downmix is gated by the same blocks (the surround mix's gate), so the two compare like for like
+                let spoken = self.spoken(t);
                 self.all = (self.all.0 + z, self.all.1 + 1);
-                if self.spoken(t) {
+                if spoken {
                     self.said = (self.said.0 + z, self.said.1 + 1);
+                }
+                if let Some(d) = d {
+                    self.dall = (self.dall.0 + d, self.dall.1 + 1);
+                    if spoken {
+                        self.dsaid = (self.dsaid.0 + d, self.dsaid.1 + 1);
+                    }
                 }
             }
         }
@@ -109,7 +126,8 @@ impl Programme {
         let m = |(z, n): (f64, u64)| if n > 0 { lkfs(z / n as f64) } else { f64::NEG_INFINITY };
         let speech = if self.all.1 > 0 { self.said.1 as f64 / self.all.1 as f64 } else { 0.0 };
         let gated = speech >= SPEECH_MIN;
-        Reading { programme: if gated { m(self.said) } else { m(self.all) }, full: m(self.all), speech, gated, blocks: self.all.1 }
+        let downmix = (self.dall.1 > 0).then(|| if gated { m(self.dsaid) } else { m(self.dall) });
+        Reading { programme: if gated { m(self.said) } else { m(self.all) }, full: m(self.all), speech, gated, blocks: self.all.1, downmix }
     }
 }
 

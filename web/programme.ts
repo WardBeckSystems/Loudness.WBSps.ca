@@ -23,6 +23,10 @@ export interface Programme {
   /** PROGRAMME, LKFS; null before the first block counts (the Tap holds a block 12 s, for Whisper). */
   programme: number | null;
   full: number | null;
+  /** A/85 5.2.7: PROGRAMME of the Lo/Ro downmix of a 5.1 flow (−3 dB centre and surrounds); null for other flows. */
+  downmix?: number | null;
+  /** downmix − programme, dB: above 0 the stereo listener hears it louder (the "build-up", up to 3 dB). */
+  buildup?: number | null;
   /** The share of the counted blocks with speech, 0 … 1. */
   speech: number;
   gated: boolean;

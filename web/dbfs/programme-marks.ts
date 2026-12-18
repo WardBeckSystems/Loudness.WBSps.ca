@@ -55,9 +55,11 @@ function label(text: string, col: string, px: number, dpr: number): HTMLCanvasEl
 }
 
 /** Gives the label of the reading: "PROGRAMME −23.8  DN 24", or FULL MIX under 8 % speech. */
-export function readingText(lkfs: number | null, gated: boolean, dialnorm: number): string {
+export function readingText(lkfs: number | null, gated: boolean, dialnorm: number, buildup?: number | null): string {
   const v = lkfs === null ? '--.-' : lkfs.toFixed(1).replace('-', '−');
-  return `${gated ? 'PROGRAMME' : 'FULL MIX'} ${v}  DN ${dialnorm}`;
+  // A/85 5.2.7: a 5.1 flow's stereo downmix, as how much louder (+) or softer (−) it reads
+  const dmx = buildup == null ? '' : `  DMX ${buildup >= 0 ? '+' : '−'}${Math.abs(buildup).toFixed(1)}`;
+  return `${gated ? 'PROGRAMME' : 'FULL MIX'} ${v}  DN ${dialnorm}${dmx}`;
 }
 
 /** Draws the overlay. Why: renderFrame calls it for each frame. */
@@ -112,7 +114,7 @@ export function drawProgrammeMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
   const px = Math.round(Math.max(10, Math.min(14, plotH / dpr / 28)) * dpr);
-  const c = label(readingText(p.programme, p.gated, p.dialnorm), col, px, dpr);
+  const c = label(readingText(p.programme, p.gated, p.dialnorm, p.buildup), col, px, dpr);
   if (c) ctx.drawImage(c, Math.round(maxX - c.width - 4 * dpr), Math.round(Math.min(padT + plotH - c.height - bandH - 2 * dpr, y + 3 * dpr)));
   ctx.restore();
 }
