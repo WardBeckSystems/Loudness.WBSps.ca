@@ -9,15 +9,20 @@
  * - A green band along the foot of the plot: the phrases in which Whisper heard words. Only those blocks count.
  * - The PROGRAMME trace, in the theme's ink (textCyan): its value each second, the whole programme so far (it settles 12 s late, for Whisper).
  * - The dialnorm line, dashed, at −dialnorm: green when it agrees with PROGRAMME, red when not, grey before a reading.
- *   At its right end a small lamp and a label: PROGRAMME, and DN with the dialnorm. Under 8 % speech the label says
- *   FULL MIX (5.2.5).
+ * - The label, always there (user, 2026-12-17: "this should always be on what ever is on the loudness and the vu
+ *   meters"; "the dialnorm should be right above the 180 phase, like just a little up"): a lamp, the name of what the
+ *   meters read, PROGRAMME and its value, DN with the dialnorm. It sits just above the 180° PHASE line, at the right,
+ *   at any height of the chart. Under 8 % speech it says FULL MIX (5.2.5). Before the Tap has a reading (it holds 12 s
+ *   for Whisper), or with no Tap, the value is the chart's own integrated loudness of the same source (BS.1770, from
+ *   the pick of the source) and it says FULL MIX; DN is -- with no Tap.
  *
  * Used by: render.ts.
  */
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 import { isWarpedMode } from './time-modes';
-import { programme } from '../programme';
+import { programme, meterName } from '../programme';
+import { phaseBand } from './phase-plot';
 
 const SPEECH = 'rgba(16, 185, 129, 0.55)';
 const GREEN = '#10b981', RED = '#ef4444', GREY = 'rgba(160, 160, 160, 0.7)';
@@ -54,19 +59,30 @@ function label(text: string, col: string, px: number, dpr: number): HTMLCanvasEl
   return c;
 }
 
-/** Gives the label of the reading: "PROGRAMME −23.8  DN 24", or FULL MIX under 8 % speech. */
-export function readingText(lkfs: number | null, gated: boolean, dialnorm: number, buildup?: number | null): string {
+/**
+ * Gives the label of the reading: "MASTER  PROGRAMME −23.8  DN 24", or FULL MIX under 8 % speech. `source`: the name
+ * of what the meters read ('' leaves it out); `dialnorm` null: no Tap (DN --).
+ */
+export function readingText(lkfs: number | null, gated: boolean, dialnorm: number | null, buildup?: number | null, source = ''): string {
   const v = lkfs === null ? '--.-' : lkfs.toFixed(1).replace('-', '−');
   // A/85 5.2.7: a 5.1 flow's stereo downmix, as how much louder (+) or softer (−) it reads
   const dmx = buildup == null ? '' : `  DMX ${buildup >= 0 ? '+' : '−'}${Math.abs(buildup).toFixed(1)}`;
-  return `${gated ? 'PROGRAMME' : 'FULL MIX'} ${v}  DN ${dialnorm}${dmx}`;
+  return `${source ? `${source}  ` : ''}${gated ? 'PROGRAMME' : 'FULL MIX'} ${v}  DN ${dialnorm ?? '--'}${dmx}`;
+}
+
+/** The chart's own integrated loudness now (the last sample), or null before a gated block. */
+function chartIntegrated(v: DbfsView): number | null {
+  if (!v.count || !v.histLufsI) return null;
+  const i = v.histLufsI[(v.head - 1 + v.bufferSize) % v.bufferSize];
+  return i > -59.9 ? i : null;
 }
 
 /** Draws the overlay. Why: renderFrame calls it for each frame. */
 export function drawProgrammeMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, nowMs: number): void {
-  const p = programme.p;
-  if (!p || !p.flow) return;
+  const p = programme.p?.flow ? programme.p : null;
   const { dpr, padL, padT, plotW, plotH, maxX, dbToY } = L;
+  const bandH = Math.max(3, Math.round(4 * dpr));
+  if (!p) { drawLabel(v, ctx, L, null); return; }
   const capSec = v.getActiveSpanSec();
   const beta = v.beta || (v.timeMode === 'super_log' ? 60 : 15);
   const logBetaDenom = v.logBetaDenom || Math.log(1 + beta);
@@ -79,7 +95,6 @@ export function drawProgrammeMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L
   ctx.save();
 
   // Where someone spoke: a band along the foot of the plot.
-  const bandH = Math.max(3, Math.round(4 * dpr));
   ctx.fillStyle = SPEECH;
   for (const [a, e] of p.marks) {
     if (old(e)) continue;
@@ -113,8 +128,17 @@ export function drawProgrammeMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
-  const px = Math.round(Math.max(10, Math.min(14, plotH / dpr / 28)) * dpr);
-  const c = label(readingText(p.programme, p.gated, p.dialnorm, p.buildup), col, px, dpr);
-  if (c) ctx.drawImage(c, Math.round(maxX - c.width - 4 * dpr), Math.round(Math.min(padT + plotH - c.height - bandH - 2 * dpr, y + 3 * dpr)));
   ctx.restore();
+  drawLabel(v, ctx, L, p);
+}
+
+/** Draws the label just above the 180° PHASE line, at the right: always, whatever the meters read. */
+function drawLabel(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, p: typeof programme.p): void {
+  const { dpr, plotH, maxX } = L;
+  const tap = p?.programme ?? null;
+  const lkfs = tap ?? chartIntegrated(v);
+  const col = p?.agree == null ? GREY : p.agree ? GREEN : RED;
+  const px = Math.round(Math.max(10, Math.min(14, plotH / dpr / 28)) * dpr);
+  const c = label(readingText(lkfs, tap !== null && !!p?.gated, p?.dialnorm ?? null, tap !== null ? p?.buildup : null, meterName()), col, px, dpr);
+  if (c) ctx.drawImage(c, Math.round(maxX - c.width - 4 * dpr), Math.round(phaseBand(L).yTop - c.height - 3 * dpr));
 }

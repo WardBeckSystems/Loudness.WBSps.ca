@@ -106,3 +106,14 @@ class ProgrammeState {
 
 /** The one state of the page. */
 export const programme = new ProgrammeState();
+
+/**
+ * The name of what the meters (and the loudness chart) read now, in capitals, max. 18 characters: NO INPUT when
+ * nothing. Why: the PROGRAMME label names its source (user, 2026-12-17).
+ */
+export function meterName(): string {
+  const a = audio as unknown as { sourceType?: string; meterLabel?: string; mxlFeed?: { flowId?: string } | null };
+  if (!a.sourceType || a.sourceType === 'none') return 'NO INPUT';
+  const n = (a.meterLabel || a.mxlFeed?.flowId || '').trim().toUpperCase();
+  return n.length > 18 ? `${n.slice(0, 17)}…` : n;
+}
